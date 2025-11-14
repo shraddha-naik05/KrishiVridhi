@@ -1,0 +1,69 @@
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import FarmerDashboard from './pages/FarmerDashboard';
+import ConsumerDashboard from './pages/ConsumerDashboard';
+import ProductMarketplace from './pages/ProductMarketplace';
+import EducationalPortal from './pages/EducationalPortal';
+import DonationHub from './pages/DonationHub';
+import AdminPanel from './pages/AdminPanel';
+import PrivateRoute from './components/PrivateRoute'; // added
+
+function App() {
+  return (
+    <Router>
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        {/* Protected routes */}
+        <Route
+          path="/farmer-dashboard"
+          element={
+            <PrivateRoute role="farmer">
+              <FarmerDashboard />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/consumer-dashboard"
+          element={
+            <PrivateRoute role="consumer">
+              <ConsumerDashboard />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/marketplace"
+          element={
+            <PrivateRoute>
+              <ProductMarketplace />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/admin"
+          element={
+            <PrivateRoute role="admin">
+              <AdminPanel />
+            </PrivateRoute>
+          }
+        />
+
+        {/* Public pages */}
+        <Route path="/education" element={<EducationalPortal />} />
+        <Route path="/donations" element={<DonationHub />} />
+      </Routes>
+    </Router>
+  );
+}
+
+export default App;
