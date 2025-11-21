@@ -14,6 +14,7 @@ const contentSchema = new mongoose.Schema({
   author: String,
   thumbnail: String,
   videoUrl: String,
+  externalUrl: String,
   difficulty: {
     type: String,
     enum: ['beginner', 'intermediate', 'advanced'],

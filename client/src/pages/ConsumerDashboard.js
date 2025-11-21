@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { FaShoppingBag, FaClock, FaCheck, FaChartLine, FaSearch } from 'react-icons/fa';
+import api from '../utils/axios';
+import { FaShoppingBag, FaClock, FaCheck, FaChartLine, FaSearch, FaEye } from 'react-icons/fa';
 
 export default function ConsumerDashboard() {
   const [orders, setOrders] = useState([]);
@@ -17,13 +17,12 @@ export default function ConsumerDashboard() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const resp = await axios.get('/api/orders/consumer/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const resp = await api.get(`/orders/consumer/${user.id}`);
       setOrders(resp.data || []);
       setError('');
     } catch (err) {
-      setError('Unable to load orders.');
+      setError('Unable to load orders. Please try again.');
       console.error(err);
     } finally {
       setLoading(false);
@@ -33,8 +32,8 @@ export default function ConsumerDashboard() {
   const stats = [
     { icon: FaShoppingBag, label: 'Total Orders', value: orders.length },
     { icon: FaCheck, label: 'Delivered', value: orders.filter(o => o.orderStatus === 'delivered').length },
-    { icon: FaClock, label: 'In Progress', value: orders.filter(o => o.orderStatus === 'processing').length },
-    { icon: FaChartLine, label: 'Total Spent', value: `₹${orders.reduce((s, o) => s + (o.totalAmount || 0), 0)}` },
+    { icon: FaClock, label: 'Pending', value: orders.filter(o => ['pending', 'confirmed', 'shipped'].includes(o.orderStatus)).length },
+    { icon: FaChartLine, label: 'Total Spent', value: `₹${orders.reduce((s, o) => s + (o.totalAmount || 0), 0).toLocaleString()}` },
   ];
 
   const filtered = orders.filter(order => {
@@ -47,7 +46,7 @@ export default function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-white pb-12">
-      <header className="bg-gradient-to-r from-green-600 to-green-700 text-white py-8">
+      <header className="hero-green text-white py-8">
         <div className="container mx-auto max-w-7xl px-4">
           <h1 className="text-3xl font-bold">My Orders</h1>
           <p className="text-green-100 mt-1">Track and manage your orders</p>
@@ -105,21 +104,48 @@ export default function ConsumerDashboard() {
         ) : (
           <div className="space-y-4">
             {filtered.map(order => (
-              <div key={order._id} className="bg-white rounded-lg shadow p-6 flex flex-col md:flex-row md:justify-between">
-                <div>
-                  <p className="text-sm text-gray-500">Order ID</p>
-                  <p className="font-mono">{order._id}</p>
-                  <p className="text-sm text-gray-500 mt-2">Date</p>
-                  <p>{new Date(order.createdAt).toLocaleString()}</p>
-                </div>
+              <div key={order._id} className="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+                <div className="flex flex-col md:flex-row md:justify-between gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <p className="text-sm text-gray-500">Order ID:</p>
+                      <p className="font-mono text-sm">{order._id.substring(0, 8)}...</p>
+                    </div>
+                    <p className="text-sm text-gray-500 mb-1">Date: {new Date(order.createdAt).toLocaleDateString()}</p>
+                    <p className="text-sm text-gray-500 mb-1">Farmer: {order.farmerId?.name || 'N/A'}</p>
+                    {order.products && order.products.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-sm font-semibold text-gray-700">Products:</p>
+                        <ul className="text-sm text-gray-600 mt-1">
+                          {order.products.map((item, idx) => (
+                            <li key={idx}>
+                              {item.productId?.name || 'Product'} - Qty: {item.quantity} × ₹{item.price}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {order.deliveryAddress && (
+                      <p className="text-sm text-gray-500 mt-2">Delivery: {order.deliveryAddress}</p>
+                    )}
+                  </div>
 
-                <div className="mt-4 md:mt-0 text-right">
-                  <p className="text-sm text-gray-500">Status</p>
-                  <p className={`inline-block px-3 py-1 rounded ${order.orderStatus === 'delivered' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                    {order.orderStatus}
-                  </p>
-                  <p className="text-2xl font-bold text-green-600 mt-3">₹{order.totalAmount}</p>
-                  <p className="text-sm text-gray-500">Delivery: {order.deliveryAddress}</p>
+                  <div className="text-right md:text-left md:min-w-[150px]">
+                    <p className="text-sm text-gray-500 mb-2">Status</p>
+                    <span className={`inline-block px-3 py-1 rounded text-sm font-semibold capitalize ${
+                      order.orderStatus === 'delivered' ? 'bg-green-100 text-green-700' :
+                      order.orderStatus === 'cancelled' ? 'bg-red-100 text-red-700' :
+                      'bg-yellow-100 text-yellow-700'
+                    }`}>
+                      {order.orderStatus}
+                    </span>
+                    <p className="text-2xl font-bold text-green-600 mt-3">₹{order.totalAmount?.toLocaleString()}</p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Payment: <span className={order.paymentStatus === 'completed' ? 'text-green-600' : 'text-yellow-600'}>
+                        {order.paymentStatus}
+                      </span>
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}

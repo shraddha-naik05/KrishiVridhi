@@ -1,14 +1,67 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FaLeaf, FaShoppingCart, FaBook, FaHandsHelping, FaArrowRight, FaStar, FaUsers, FaTractor, FaCheckCircle } from 'react-icons/fa';
 
 function Home() {
-  const features = [
-    { icon: FaTractor, title: 'Farmer Module', desc: 'Sell your produce directly to consumers', color: 'bg-blue-500', link: '/farmer-dashboard' },
-    { icon: FaShoppingCart, title: 'Consumer Portal', desc: 'Buy fresh farm products online', color: 'bg-green-500', link: '/marketplace' },
-    { icon: FaBook, title: 'Education Hub', desc: 'Learn modern farming techniques', color: 'bg-yellow-500', link: '/education' },
-    { icon: FaHandsHelping, title: 'Donation Program', desc: 'Reduce food wastage sustainably', color: 'bg-purple-500', link: '/donations' },
+  const navigate = useNavigate();
+
+  // Module configuration with their designated dashboards
+  const modules = [
+    { 
+      icon: FaShoppingCart, 
+      title: 'Marketplace', 
+      desc: 'Buy fresh farm products online', 
+      color: 'bg-green-500', 
+      dashboard: '/marketplace' 
+    },
+    { 
+      icon: FaUsers, 
+      title: 'Consumer', 
+      desc: 'Manage your orders and preferences', 
+      color: 'bg-blue-500', 
+      dashboard: '/consumer-dashboard' 
+    },
+    { 
+      icon: FaBook, 
+      title: 'Education', 
+      desc: 'Learn modern farming techniques', 
+      color: 'bg-yellow-500', 
+      dashboard: '/education' 
+    },
+    { 
+      icon: FaHandsHelping, 
+      title: 'Donation', 
+      desc: 'Reduce food wastage sustainably', 
+      color: 'bg-purple-500', 
+      dashboard: '/donations' 
+    },
   ];
+
+  // Handle module click with authentication check
+  const handleModuleClick = (e, module) => {
+    e.preventDefault();
+    const token = localStorage.getItem('token');
+    
+    if (!token) {
+      // Not authenticated - redirect to login with intended destination
+      navigate(`/login?redirect=${encodeURIComponent(module.dashboard)}`);
+    } else {
+      // Authenticated - redirect directly to dashboard
+      navigate(module.dashboard);
+    }
+  };
+
+  // Handle navigation to marketplace with authentication check
+  const handleMarketplaceClick = (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem('token');
+    
+    if (!token) {
+      navigate(`/login?redirect=${encodeURIComponent('/marketplace')}`);
+    } else {
+      navigate('/marketplace');
+    }
+  };
 
   const stats = [
     { number: '5000+', label: 'Active Farmers', icon: FaTractor },
@@ -38,9 +91,9 @@ function Home() {
   ];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen">
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 to-green-700 text-white px-4 py-20">
+      <div className="hero-green text-white px-4 py-20">
         <div className="container mx-auto max-w-7xl">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div>
@@ -53,13 +106,13 @@ function Home() {
                 Bridge the gap between farmers and consumers. Sell fresh produce directly, learn modern farming, and reduce food wastage.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link
-                  to="/marketplace"
+                <button
+                  onClick={handleMarketplaceClick}
                   className="flex items-center gap-2 bg-white text-green-600 px-8 py-3 rounded-lg font-bold hover:bg-green-50 transition"
                 >
                   Explore Products
                   <FaArrowRight size={18} />
-                </Link>
+                </button>
                 <Link
                   to="/register"
                   className="flex items-center gap-2 bg-green-500 text-white px-8 py-3 rounded-lg font-bold hover:bg-green-800 transition"
@@ -77,16 +130,16 @@ function Home() {
       </div>
 
       {/* Stats Section */}
-      <div className="bg-gradient-to-r from-green-50 to-blue-50 px-4 py-12">
+      <div className="hero-gold text-white px-4 py-12">
         <div className="container mx-auto max-w-7xl">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {stats.map((stat, idx) => {
               const Icon = stat.icon;
               return (
                 <div key={idx} className="text-center">
-                  <Icon className="text-5xl text-green-600 mx-auto mb-4" />
-                  <p className="text-4xl font-bold text-gray-800">{stat.number}</p>
-                  <p className="text-gray-600 mt-2">{stat.label}</p>
+                  <Icon className="text-5xl text-white drop-shadow mx-auto mb-4" />
+                  <p className="text-4xl font-bold text-white">{stat.number}</p>
+                  <p className="text-white/80 mt-2">{stat.label}</p>
                 </div>
               );
             })}
@@ -103,24 +156,24 @@ function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((feature, idx) => {
-              const Icon = feature.icon;
+            {modules.map((module, idx) => {
+              const Icon = module.icon;
               return (
-                <Link
-                  to={feature.link}
+                <div
                   key={idx}
+                  onClick={(e) => handleModuleClick(e, module)}
                   role="button"
-                  aria-label={feature.title}
-                  className="block bg-white rounded-lg shadow-md hover:shadow-xl transition overflow-hidden border-t-4 border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
+                  aria-label={module.title}
+                  className="cursor-pointer block bg-white rounded-lg shadow-md hover:shadow-xl transition overflow-hidden border-t-4 border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500"
                 >
-                  <div className={`${feature.color} p-6 flex justify-center`}>
+                  <div className={`${module.color} p-6 flex justify-center`}>
                     <Icon className="text-5xl text-white" />
                   </div>
                   <div className="p-6">
-                    <h3 className="text-xl font-bold text-gray-800 mb-2">{feature.title}</h3>
-                    <p className="text-gray-600">{feature.desc}</p>
+                    <h3 className="text-xl font-bold text-gray-800 mb-2">{module.title}</h3>
+                    <p className="text-gray-600">{module.desc}</p>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>
@@ -185,7 +238,7 @@ function Home() {
       </div>
 
       {/* CTA Section */}
-      <div className="bg-gradient-to-r from-green-600 to-green-700 text-white px-4 py-16">
+      <div className="hero-green text-white px-4 py-16">
         <div className="container mx-auto max-w-7xl text-center">
           <h2 className="text-4xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-xl text-green-100 mb-8">Join thousands of farmers and consumers already benefiting from Krishivridhi</p>
@@ -197,13 +250,13 @@ function Home() {
               Sign Up Now
               <FaArrowRight size={18} />
             </Link>
-            <Link
-              to="/marketplace"
+            <button
+              onClick={handleMarketplaceClick}
               className="flex items-center gap-2 bg-green-500 text-white px-8 py-3 rounded-lg font-bold hover:bg-green-800 transition"
             >
               Browse Products
               <FaArrowRight size={18} />
-            </Link>
+            </button>
           </div>
         </div>
       </div>

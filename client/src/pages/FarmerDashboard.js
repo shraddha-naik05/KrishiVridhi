@@ -1,78 +1,435 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { FaLeaf, FaShoppingCart, FaRupeeSign, FaPlus, FaEdit, FaTrash, FaCheckCircle } from 'react-icons/fa';
+import React, { useEffect, useState } from 'react';
+import api from '../utils/axios';
+import {
+  FaBoxOpen,
+  FaClipboardList,
+  FaRupeeSign,
+  FaPlus,
+  FaEdit,
+  FaTrash,
+  FaShoppingCart,
+  FaSeedling,
+} from 'react-icons/fa';
+
+const emptyProduct = {
+  name: '',
+  category: '',
+  price: '',
+  quantity: '',
+  unit: 'kg',
+  description: '',
+};
 
 export default function FarmerDashboard() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showAdd, setShowAdd] = useState(false);
-  const [newProduct, setNewProduct] = useState({ name:'', category:'', price:'', quantity:'', description:'' });
-  const token = localStorage.getItem('token');
+  const [formOpen, setFormOpen] = useState(false);
+  const [formValues, setFormValues] = useState(emptyProduct);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  useEffect(()=>{ fetchData(); }, []);
-  const fetchData = async ()=> {
-    try { setLoading(true); const [pRes, oRes] = await Promise.all([axios.get('/api/products',{headers:{Authorization:`Bearer ${token}`}}), axios.get('/api/orders/farmer/me',{headers:{Authorization:`Bearer ${token}`}})]); setProducts(pRes.data||[]); setOrders(oRes.data||[]); }
-    catch(e){ console.error(e); }
-    finally{ setLoading(false); }
+  const getCardImage = (product) => {
+    if (product.images?.length) return product.images[0];
+    const query = encodeURIComponent(
+      `${product.name || ''} ${product.category || ''} farm produce`.trim()
+    );
+    return `https://source.unsplash.com/700x500/?${query || 'organic%20farm'}`;
   };
 
-  const totalRevenue = orders.reduce((s,o)=>s+(o.totalAmount||0),0);
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [productRes, orderRes] = await Promise.all([
+        api.get('/products/farmer/my-products'),
+        api.get('/orders/farmer/me'),
+      ]);
+      setProducts(productRes.data || []);
+      setOrders(orderRes.data || []);
+    } catch (err) {
+      console.error(err);
+      setError('Unable to load dashboard data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setFormValues(emptyProduct);
+    setEditingProduct(null);
+  };
+
+  const handleCreateOrUpdate = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+
+    try {
+      if (editingProduct) {
+        await api.put(`/products/${editingProduct._id}`, formValues);
+        setSuccess('Product updated successfully');
+      } else {
+        await api.post('/products', formValues);
+        setSuccess('Product created successfully');
+      }
+      setFormOpen(false);
+      resetForm();
+      fetchDashboardData();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || 'Failed to save product');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (product) => {
+    setEditingProduct(product);
+    setFormValues({
+      name: product.name || '',
+      category: product.category || '',
+      price: product.price || '',
+      quantity: product.quantity || '',
+      unit: product.unit || 'kg',
+      description: product.description || '',
+      images: product.images || [],
+    });
+    setFormOpen(true);
+  };
+
+  const handleDelete = async (productId) => {
+    if (!window.confirm('Delete this product?')) return;
+    try {
+      await api.delete(`/products/${productId}`);
+      setSuccess('Product deleted');
+      fetchDashboardData();
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || 'Failed to delete product');
+    }
+  };
+
+  const totalRevenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+  const pendingOrders = orders.filter(
+    (o) => ['pending', 'confirmed', 'shipped'].includes(o.orderStatus)
+  ).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-white pb-12">
-      <header className="bg-gradient-to-r from-green-600 to-green-700 text-white py-8">
+      <header
+        className="text-white py-10 shadow-lg"
+        style={{
+          backgroundImage:
+            "linear-gradient(120deg, rgba(6,95,70,0.9), rgba(34,197,94,0.85)), url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1600&q=80')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
         <div className="container mx-auto max-w-7xl px-4">
-          <h1 className="text-3xl font-bold">Farmer Dashboard</h1>
-          <p className="text-green-100 mt-1">Manage products and orders</p>
+          <h1 className="text-3xl md:text-4xl font-bold">Farmer Control Center</h1>
+          <p className="text-white/80 mt-2 max-w-2xl">
+            Track sales, manage inventory, and keep your produce front and center for local buyers.
+          </p>
         </div>
       </header>
 
-      <main className="container mx-auto max-w-7xl px-4 mt-8">
-        {loading ? <div className="py-12 text-center">Loading...</div> :
-        <>
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-white p-4 rounded shadow">Active Products <div className="text-2xl font-bold">{products.length}</div></div>
-            <div className="bg-white p-4 rounded shadow">Orders Received <div className="text-2xl font-bold">{orders.length}</div></div>
-            <div className="bg-white p-4 rounded shadow">Total Revenue <div className="text-2xl font-bold">₹{totalRevenue}</div></div>
-          </section>
-
-          <div className="mb-6 flex justify-between items-center">
-            <h2 className="text-xl font-bold">Your Products</h2>
-            <button onClick={()=>setShowAdd(!showAdd)} className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded"><FaPlus/> {showAdd? 'Close' : 'Add Product'}</button>
+      <main className="container mx-auto max-w-7xl px-4 mt-8 space-y-8">
+        {(error || success) && (
+          <div
+            className={`p-4 rounded border ${
+              error
+                ? 'bg-red-50 border-red-200 text-red-700'
+                : 'bg-green-50 border-green-200 text-green-700'
+            }`}
+          >
+            {error || success}
           </div>
+        )}
 
-          {showAdd && (
-            <form onSubmit={async e=>{ e.preventDefault(); await axios.post('/api/products', newProduct, {headers:{Authorization:`Bearer ${token}`}}); setNewProduct({name:'',category:'',price:'',quantity:'',description:''}); setShowAdd(false); fetchData(); }} className="bg-white p-6 rounded shadow mb-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <input className="border p-2 rounded" placeholder="Name" value={newProduct.name} onChange={e=>setNewProduct({...newProduct,name:e.target.value})} required/>
-                <input className="border p-2 rounded" placeholder="Category" value={newProduct.category} onChange={e=>setNewProduct({...newProduct,category:e.target.value})} required/>
-                <input type="number" className="border p-2 rounded" placeholder="Price" value={newProduct.price} onChange={e=>setNewProduct({...newProduct,price:e.target.value})} required/>
-                <input type="number" className="border p-2 rounded" placeholder="Quantity" value={newProduct.quantity} onChange={e=>setNewProduct({...newProduct,quantity:e.target.value})} required/>
-              </div>
-              <textarea className="w-full border p-2 rounded mt-4" placeholder="Description" value={newProduct.description} onChange={e=>setNewProduct({...newProduct,description:e.target.value})}/>
-              <div className="mt-4"><button type="submit" className="bg-green-600 text-white px-4 py-2 rounded">Add Product</button></div>
-            </form>
-          )}
+        {loading ? (
+          <div className="text-center py-12">Loading dashboard...</div>
+        ) : (
+          <>
+            <section className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <DashboardCard
+                icon={<FaBoxOpen className="text-3xl text-green-600" />}
+                label="Active Products"
+                value={products.length}
+              />
+              <DashboardCard
+                icon={<FaShoppingCart className="text-3xl text-green-600" />}
+                label="Total Orders"
+                value={orders.length}
+              />
+              <DashboardCard
+                icon={<FaClipboardList className="text-3xl text-green-600" />}
+                label="Pending Orders"
+                value={pendingOrders}
+              />
+              <DashboardCard
+                icon={<FaRupeeSign className="text-3xl text-green-600" />}
+                label="Total Revenue"
+                value={`₹${totalRevenue.toLocaleString()}`}
+              />
+            </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {products.map(p=>(
-              <div key={p._id} className="bg-white rounded shadow p-4 border-t-4 border-green-500">
-                <h3 className="font-bold">{p.name}</h3>
-                <p className="text-sm text-gray-600">{p.category}</p>
-                <div className="mt-3">
-                  <div className="text-2xl font-bold text-green-600">₹{p.price}</div>
-                  <div className="text-sm text-gray-500">Stock: {p.quantity}</div>
+            <section className="bg-white rounded-lg shadow p-6">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                <div>
+                  <h2 className="text-xl font-semibold">Product Catalogue</h2>
+                  <p className="text-gray-500 text-sm">Manage what consumers see in the marketplace</p>
                 </div>
-                <div className="mt-3 flex gap-2">
-                  <button className="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white py-2 rounded"><FaEdit/> Edit</button>
-                  <button className="flex-1 flex items-center justify-center gap-2 bg-red-600 text-white py-2 rounded"><FaTrash/> Delete</button>
+                <button
+                  onClick={() => {
+                    resetForm();
+                    setFormOpen(true);
+                  }}
+                  className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition"
+                >
+                  <FaPlus />
+                  Add New Product
+                </button>
+              </div>
+
+              {formOpen && (
+                <form onSubmit={handleCreateOrUpdate} className="bg-green-50/70 border border-green-100 rounded-lg p-4 mb-6 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input
+                      required
+                      value={formValues.name}
+                      onChange={(e) => setFormValues({ ...formValues, name: e.target.value })}
+                      placeholder="Product name"
+                      className="border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                    />
+                    <input
+                      required
+                      value={formValues.category}
+                      onChange={(e) => setFormValues({ ...formValues, category: e.target.value })}
+                      placeholder="Category (e.g., fruits, grains, dairy)"
+                      className="border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                    />
+                    <input
+                      required
+                      type="number"
+                      min="1"
+                      value={formValues.price}
+                      onChange={(e) => setFormValues({ ...formValues, price: Number(e.target.value) })}
+                      placeholder="Price (₹)"
+                      className="border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        required
+                        type="number"
+                        min="1"
+                        value={formValues.quantity}
+                        onChange={(e) =>
+                          setFormValues({ ...formValues, quantity: Number(e.target.value) })
+                        }
+                        placeholder="Quantity"
+                        className="border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none w-full"
+                      />
+                      <select
+                        value={formValues.unit}
+                        onChange={(e) => setFormValues({ ...formValues, unit: e.target.value })}
+                        className="border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                      >
+                        <option value="kg">kg</option>
+                        <option value="g">g</option>
+                        <option value="liters">liters</option>
+                        <option value="pieces">pieces</option>
+                      </select>
+                    </div>
+                  </div>
+                  <textarea
+                    rows="3"
+                    value={formValues.description}
+                    onChange={(e) =>
+                      setFormValues({ ...formValues, description: e.target.value })
+                    }
+                    placeholder="Describe freshness, growing method, certifications, etc."
+                    className="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
+                  />
+                  <div className="flex gap-4 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormOpen(false);
+                        resetForm();
+                      }}
+                      className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 transition"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition disabled:opacity-60"
+                    >
+                      {submitting
+                        ? 'Saving...'
+                        : editingProduct
+                        ? 'Update Product'
+                        : 'Create Product'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {products.length === 0 ? (
+                <div className="text-center text-gray-500 py-8">
+                  No products yet. Start by adding your first listing.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {products.map((product) => (
+                    <article
+                      key={product._id}
+                      className="border rounded-lg shadow-sm hover:shadow-lg transition bg-white overflow-hidden"
+                    >
+                      <div
+                        className="h-44 w-full"
+                        style={{
+                          backgroundImage: `linear-gradient(180deg, rgba(6,78,59,0.1), rgba(0,0,0,0.35)), url('${getCardImage(
+                            product
+                          )}')`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }}
+                      />
+                      <div className="p-4 flex flex-col flex-1">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="p-2 bg-green-100 rounded">
+                            <FaSeedling className="text-green-600" />
+                          </div>
+                          <div>
+                            <h3 className="font-semibold text-lg">{product.name}</h3>
+                            <p className="text-sm text-gray-500 capitalize">{product.category}</p>
+                          </div>
+                        </div>
+                        <p className="text-gray-600 text-sm flex-1">{product.description}</p>
+                        <dl className="mt-4 text-sm text-gray-600">
+                          <div className="flex justify-between">
+                            <dt>Price</dt>
+                            <dd className="font-semibold text-green-700">₹{product.price}</dd>
+                          </div>
+                          <div className="flex justify-between">
+                            <dt>Stock</dt>
+                            <dd>
+                              {product.quantity} {product.unit || 'kg'}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between">
+                            <dt>Status</dt>
+                            <dd className={product.isAvailable ? 'text-green-600' : 'text-red-500'}>
+                              {product.isAvailable ? 'Available' : 'Hidden'}
+                            </dd>
+                          </div>
+                        </dl>
+                        <div className="mt-4 flex gap-2">
+                          <button
+                            onClick={() => handleEdit(product)}
+                            className="flex-1 inline-flex items-center justify-center gap-2 border border-blue-600 text-blue-600 rounded py-2 hover:bg-blue-50 transition"
+                          >
+                            <FaEdit /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(product._id)}
+                            className="flex-1 inline-flex items-center justify-center gap-2 border border-red-600 text-red-600 rounded py-2 hover:bg-red-50 transition"
+                          >
+                            <FaTrash /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white rounded-lg shadow p-6">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h2 className="text-xl font-semibold">Recent Orders</h2>
+                  <p className="text-sm text-gray-500">Stay on top of fulfilment</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </>}
+              {orders.length === 0 ? (
+                <div className="text-center text-gray-500 py-8">No orders yet.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-gray-500 uppercase tracking-wide text-xs border-b">
+                        <th className="py-3 pr-4">Order ID</th>
+                        <th className="py-3 pr-4">Consumer</th>
+                        <th className="py-3 pr-4">Items</th>
+                        <th className="py-3 pr-4">Total</th>
+                        <th className="py-3 pr-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.slice(0, 8).map((order) => (
+                        <tr key={order._id} className="border-b last:border-0">
+                          <td className="py-3 pr-4 font-mono text-xs text-gray-500">
+                            #{order._id.slice(-6)}
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="font-semibold">{order.consumerId?.name}</div>
+                            <div className="text-xs text-gray-500">{order.consumerId?.phone}</div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            {order.products
+                              .map((item) => `${item.productId?.name} × ${item.quantity}`)
+                              .join(', ')}
+                          </td>
+                          <td className="py-3 pr-4 font-semibold">₹{order.totalAmount}</td>
+                          <td className="py-3 pr-4">
+                            <span
+                              className={`px-2 py-1 rounded-full text-xs capitalize ${
+                                order.orderStatus === 'delivered'
+                                  ? 'bg-green-100 text-green-700'
+                                  : order.orderStatus === 'shipped'
+                                  ? 'bg-blue-100 text-blue-700'
+                                  : order.orderStatus === 'confirmed'
+                                  ? 'bg-yellow-100 text-yellow-700'
+                                  : 'bg-gray-100 text-gray-700'
+                              }`}
+                            >
+                              {order.orderStatus}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </main>
+    </div>
+  );
+}
+
+function DashboardCard({ icon, label, value }) {
+  return (
+    <div className="bg-white rounded-lg shadow p-5 flex items-center gap-4">
+      <div className="p-3 bg-green-50 rounded-full">{icon}</div>
+      <div>
+        <p className="text-sm text-gray-500 uppercase tracking-wide">{label}</p>
+        <p className="text-2xl font-semibold text-gray-800">{value}</p>
+      </div>
     </div>
   );
 }

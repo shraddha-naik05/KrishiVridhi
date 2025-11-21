@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import api from '../utils/axios';
 import { FaEnvelope, FaLock, FaLeaf, FaEye, FaEyeSlash } from 'react-icons/fa';
 
 export default function Login() {
@@ -9,6 +9,10 @@ export default function Login() {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Get redirect destination from URL params
+  const redirectTo = searchParams.get('redirect') || '/';
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -28,12 +32,55 @@ export default function Login() {
     }
 
     try {
-      const response = await axios.post('/api/auth/login', formData);
+      const response = await api.post('/auth/login', formData);
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('user', JSON.stringify(response.data.user));
-      navigate('/');
+      
+      // Redirect based on user role to their dashboard
+      const userRole = response.data.user.role;
+      let dashboardPath = '/';
+      
+      switch (userRole) {
+        case 'farmer':
+          dashboardPath = '/farmer-dashboard';
+          break;
+        case 'consumer':
+          dashboardPath = '/consumer-dashboard';
+          break;
+        case 'student':
+          dashboardPath = '/education'; // Students go to education portal
+          break;
+        case 'admin':
+          dashboardPath = '/admin';
+          break;
+        default:
+          dashboardPath = redirectTo !== '/' ? redirectTo : '/';
+      }
+      
+      // If redirectTo is a specific protected route, use that instead
+      if (redirectTo !== '/' && redirectTo.startsWith('/')) {
+        dashboardPath = redirectTo;
+      }
+      
+      navigate(dashboardPath);
     } catch (error) {
-      setError(error.response?.data?.message || 'Login failed. Please try again.');
+      // Enhanced error handling
+      let errorMessage = 'Login failed. Please try again.';
+      
+      if (error.networkError || !error.response) {
+        errorMessage = 'Unable to connect to server. Please ensure the backend server is running on port 5000.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
+      } else if (error.response?.status === 404) {
+        errorMessage = 'Server endpoint not found. Please check server configuration.';
+      } else if (error.response?.status >= 500) {
+        errorMessage = 'Server error. Please try again later.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+      
+      setError(errorMessage);
+      console.error('Login error:', error);
     } finally {
       setLoading(false);
     }
@@ -54,9 +101,9 @@ export default function Login() {
         {/* Login Card */}
         <div className="bg-white rounded-lg shadow-2xl overflow-hidden">
           {/* Card Header */}
-          <div className="bg-gradient-to-r from-green-500 to-green-600 px-6 py-8">
-            <h2 className="text-3xl font-bold text-white mb-2">Welcome Back</h2>
-            <p className="text-green-100">Sign in to your account</p>
+          <div className="hero-green text-white px-6 py-8 rounded-b-none rounded-t-lg">
+            <h2 className="text-3xl font-bold mb-2">Welcome Back</h2>
+            <p className="text-white/80">Sign in to your account</p>
           </div>
 
           {/* Card Body */}
@@ -129,19 +176,13 @@ export default function Login() {
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
 
-            {/* Demo Credentials */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
-              <p className="text-blue-900 font-semibold mb-2">Demo Credentials:</p>
-              <p className="text-blue-800">Email: demo@example.com</p>
-              <p className="text-blue-800">Password: password123</p>
-            </div>
           </form>
 
           {/* Card Footer */}
           <div className="bg-gray-50 px-8 py-6 border-t border-gray-200">
             <p className="text-center text-gray-700">
               Don't have an account?{' '}
-              <Link to="/register" className="text-green-600 hover:text-green-700 font-bold">
+              <Link to={redirectTo !== '/' ? `/register?redirect=${encodeURIComponent(redirectTo)}` : '/register'} className="text-green-600 hover:text-green-700 font-bold">
                 Create one now
               </Link>
             </p>

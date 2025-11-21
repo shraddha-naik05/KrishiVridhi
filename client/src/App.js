@@ -40,14 +40,7 @@ function App() {
           }
         />
 
-        <Route
-          path="/marketplace"
-          element={
-            <PrivateRoute>
-              <ProductMarketplace />
-            </PrivateRoute>
-          }
-        />
+        <Route path="/marketplace" element={<ProductMarketplace />} />
 
         <Route
           path="/admin"
@@ -58,9 +51,23 @@ function App() {
           }
         />
 
-        {/* Public pages */}
-        <Route path="/education" element={<EducationalPortal />} />
-        <Route path="/donations" element={<DonationHub />} />
+        {/* Protected module pages */}
+        <Route
+          path="/education"
+          element={
+            <PrivateRoute roles={['student', 'admin']}>
+              <EducationalPortal />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/donations"
+          element={
+            <PrivateRoute roles={['farmer', 'consumer', 'admin']}>
+              <DonationHub />
+            </PrivateRoute>
+          }
+        />
       </Routes>
     </Router>
   );

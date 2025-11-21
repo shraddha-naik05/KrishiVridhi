@@ -1,0 +1,125 @@
+================================================================================
+  KRISHI VRIDHI - QUICK START GUIDE
+================================================================================
+
+📋 PREREQUISITES:
+  ✓ Node.js (v14+) - https://nodejs.org/
+  ✓ MongoDB - https://www.mongodb.com/try/download/community
+  ✓ npm (comes with Node.js)
+
+================================================================================
+🚀 SETUP INSTRUCTIONS
+================================================================================
+
+STEP 1: SETUP BACKEND (Terminal 1)
+-----------------------------------
+1. Open terminal in project folder
+2. cd server
+3. npm install
+4. Create .env file in server/ folder with:
+   
+   MONGODB_URI=mongodb://localhost:27017/krishi-vridhi
+   JWT_SECRET=my_secret_key_12345
+   PORT=5000
+   NODE_ENV=development
+
+5. Make sure MongoDB is running
+6. npm run seed         (creates test users & data)
+7. npm run dev          (starts server on port 5000)
+
+   ✓ You should see: "MongoDB connected" and "Server running on port 5000"
+
+
+STEP 2: SETUP FRONTEND (Terminal 2 - NEW WINDOW)
+-------------------------------------------------
+1. Open a NEW terminal window
+2. cd client
+3. npm install
+4. npm start            (starts React app on port 3000)
+
+   ✓ Browser should open at http://localhost:3000
+
+
+================================================================================
+🔑 TEST LOGIN CREDENTIALS
+================================================================================
+
+After running npm run seed, use these:
+
+Farmer:
+  Email: farmer1@example.com
+  Password: password123
+
+Consumer:
+  Email: consumer1@example.com
+  Password: password123
+
+Admin:
+  Email: admin@example.com
+  Password: admin123
+
+
+================================================================================
+✅ VERIFICATION CHECKLIST
+================================================================================
+
+Backend Terminal Should Show:
+  [ ] MongoDB connected
+  [ ] Server running on port 5000
+  [ ] No error messages
+
+Frontend Terminal Should Show:
+  [ ] Compiled successfully!
+  [ ] Local: http://localhost:3000
+
+Browser:
+  [ ] Opens at http://localhost:3000
+  [ ] Can see home page
+  [ ] Can login with test credentials
+
+
+================================================================================
+🛠️ TROUBLESHOOTING
+================================================================================
+
+❌ "MongoDB connection failed"
+   → Start MongoDB service
+   → Or use MongoDB Atlas (cloud database)
+
+❌ "Port 5000 already in use"
+   → Change PORT in .env file to 5001
+   → Or close the application using port 5000
+
+❌ "Cannot login"
+   → Make sure backend server is running (port 5000)
+   → Run "npm run seed" in server folder
+   → Check .env file has JWT_SECRET set
+
+❌ "Module not found"
+   → Delete node_modules folder
+   → Delete package-lock.json
+   → Run "npm install" again
+
+
+================================================================================
+📁 IMPORTANT FILES
+================================================================================
+
+server/.env           → Environment variables (CREATE THIS!)
+server/seed.js        → Database seeding script
+client/package.json   → Frontend dependencies
+server/package.json   → Backend dependencies
+
+
+================================================================================
+🎯 NEXT STEPS AFTER SETUP
+================================================================================
+
+1. Login with test credentials
+2. Explore Marketplace (24 products available)
+3. Check Educational Portal (19 articles)
+4. Try Donation Hub
+5. View Consumer Dashboard
+
+================================================================================
+

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import api from '../utils/axios';
 import { FaUser, FaEnvelope, FaLock, FaPhone, FaMapMarkerAlt, FaLeaf, FaEye, FaEyeSlash, FaCheckCircle } from 'react-icons/fa';
 
 function Register() {
@@ -19,6 +19,10 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Get redirect destination from URL params
+  const redirectTo = searchParams.get('redirect') || '/';
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -53,11 +57,11 @@ function Register() {
     setLoading(true);
     try {
       const { confirmPassword, ...submitData } = formData;
-      const response = await axios.post('/api/auth/register', submitData);
+      const response = await api.post('/auth/register', submitData);
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('user', JSON.stringify(response.data.user));
       setSuccess('Registration successful! Redirecting...');
-      setTimeout(() => navigate('/'), 2000);
+      setTimeout(() => navigate(redirectTo), 2000);
     } catch (error) {
       setError(error.response?.data?.message || 'Registration failed. Please try again.');
     } finally {
@@ -261,7 +265,7 @@ function Register() {
           <div className="bg-gray-50 px-8 py-6 border-t border-gray-200">
             <p className="text-center text-gray-700">
               Already have an account?{' '}
-              <Link to="/login" className="text-green-600 hover:text-green-700 font-bold">
+              <Link to={redirectTo !== '/' ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'} className="text-green-600 hover:text-green-700 font-bold">
                 Login here
               </Link>
             </p>
