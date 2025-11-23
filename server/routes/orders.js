@@ -7,18 +7,28 @@ const router = express.Router();
 
 router.post('/', auth, authorize('consumer'), async (req, res) => {
   try {
-    const { farmerId, products, deliveryAddress } = req.body;
+    const { products, deliveryAddress } = req.body;
     
-    if (!farmerId || !products || !Array.isArray(products) || products.length === 0) {
+    if (!products || !Array.isArray(products) || products.length === 0) {
       return res.status(400).json({ message: 'Invalid order data' });
     }
 
-    // Calculate total amount
+    // Get farmerId from first product
+    const firstProduct = await Product.findById(products[0].productId);
+    if (!firstProduct) {
+      return res.status(400).json({ message: 'Product not found' });
+    }
+    const farmerId = firstProduct.farmerId;
+
+    // Verify all products belong to the same farmer
     let totalAmount = 0;
     for (const item of products) {
       const product = await Product.findById(item.productId);
       if (!product || !product.isAvailable) {
         return res.status(400).json({ message: `Product ${item.productId} not available` });
+      }
+      if (product.farmerId.toString() !== farmerId.toString()) {
+        return res.status(400).json({ message: 'All products must be from the same farmer' });
       }
       if (item.quantity > product.quantity) {
         return res.status(400).json({ message: `Insufficient stock for product ${product.name}` });
@@ -35,7 +45,7 @@ router.post('/', auth, authorize('consumer'), async (req, res) => {
         price: item.price,
       })),
       totalAmount,
-      deliveryAddress,
+      deliveryAddress: deliveryAddress || 'Address not provided',
       orderStatus: 'pending',
       paymentStatus: 'pending',
     });
@@ -53,7 +63,12 @@ router.post('/', auth, authorize('consumer'), async (req, res) => {
 
 router.get('/consumer/:id', auth, async (req, res) => {
   try {
-    const orders = await Order.find({ consumerId: req.userId })
+    // Verify user can only access their own orders
+    if (req.params.id !== req.userId && req.userRole !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized' });
+    }
+    
+    const orders = await Order.find({ consumerId: req.params.id })
       .populate('farmerId', 'name phone address')
       .populate('products.productId')
       .sort({ createdAt: -1 });
@@ -115,8 +130,25 @@ router.get('/farmer/:id', auth, authorize('farmer'), async (req, res) => {
 
 router.put('/:id/status', auth, async (req, res) => {
   try {
-    const order = await Order.findByIdAndUpdate(req.params.id, { orderStatus: req.body.status, updatedAt: new Date() }, { new: true });
-    res.json(order);
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    
+    // Only farmer or admin can update order status
+    if (order.farmerId.toString() !== req.userId && req.userRole !== 'admin') {
+      return res.status(403).json({ message: 'Unauthorized' });
+    }
+    
+    order.orderStatus = req.body.status;
+    order.updatedAt = new Date();
+    await order.save();
+    
+    const populatedOrder = await Order.findById(order._id)
+      .populate('products.productId')
+      .populate('farmerId', 'name phone')
+      .populate('consumerId', 'name phone');
+    res.json(populatedOrder);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

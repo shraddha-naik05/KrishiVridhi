@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../utils/axios';
 import { FaSearch, FaShoppingCart, FaStar, FaHeart, FaShoppingBag, FaTimes, FaCheckCircle, FaLeaf } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
+import { getProductImage } from '../utils/productImages';
 
 export default function ProductMarketplace() {
   const [products, setProducts] = useState([]);
@@ -120,15 +121,11 @@ export default function ProductMarketplace() {
 
   const heroImages = {
     header: 'https://images.unsplash.com/photo-1506807803488-8eafc15323c0?auto=format&fit=crop&w=1600&q=80',
+    banner: 'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1600&q=80',
   };
 
-  const getCardImage = (product) => {
-    if (product.images?.[0]) return product.images[0];
-    const query = encodeURIComponent(
-      `${product.name || ''} ${product.category || ''} fresh organic produce`.trim()
-    );
-    return `https://source.unsplash.com/600x400/?${query || 'farm%20produce'}`;
-  };
+  // Use centralized product image helper
+  const getCardImage = (product) => getProductImage(product);
 
   if (loading) {
     return (
@@ -145,34 +142,59 @@ export default function ProductMarketplace() {
     <div className="min-h-screen bg-gray-50">
       {/* BigBasket Style Header */}
       <div
-        className="border-b border-gray-200 sticky top-0 z-40 shadow-sm"
+        className="border-b border-gray-200 sticky top-0 z-40 shadow-sm bg-gradient-to-r from-green-600 to-green-700"
         style={{
-          backgroundImage: `linear-gradient(90deg, rgba(20,83,45,0.9), rgba(22,101,52,0.85)), url(${heroImages.header})`,
+          backgroundImage: `linear-gradient(135deg, rgba(20,83,45,0.95), rgba(22,101,52,0.9)), url(${heroImages.header})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
-        <div className="container mx-auto max-w-7xl px-4 py-4">
+        <div className="container mx-auto max-w-7xl px-4 py-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="bg-green-600 text-white p-2 rounded-lg">
-                <FaLeaf className="text-2xl" />
+            <div className="flex items-center gap-4">
+              <div className="bg-white/20 backdrop-blur-sm text-white p-3 rounded-xl shadow-lg">
+                <FaLeaf className="text-3xl" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-800">Fresh Fruits</h1>
-                <p className="text-sm text-gray-500">Farm to Table</p>
+                <h1 className="text-3xl font-bold text-white">Krishi Vridhi Marketplace</h1>
+                <p className="text-sm text-green-100 mt-1">Fresh Farm Produce • Direct from Farmers</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               {user && user.role === 'consumer' && (
                 <button
                   onClick={() => navigate('/consumer-dashboard')}
-                  className="flex items-center gap-2 text-gray-700 hover:text-green-600"
+                  className="flex items-center gap-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white px-4 py-2 rounded-lg transition"
                 >
                   <FaShoppingBag className="text-xl" />
-                  <span className="hidden md:inline">My Cart</span>
+                  <span className="hidden md:inline font-medium">My Cart</span>
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Hero Banner Section */}
+      <div
+        className="relative overflow-hidden"
+        style={{
+          backgroundImage: `linear-gradient(135deg, rgba(34,197,94,0.1), rgba(22,101,52,0.1)), url(${heroImages.banner})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          minHeight: '200px',
+        }}
+      >
+        <div className="container mx-auto max-w-7xl px-4 py-8">
+          <div className="max-w-2xl">
+            <h2 className="text-4xl font-bold text-gray-800 mb-3">Fresh & Organic</h2>
+            <p className="text-lg text-gray-700 mb-4">
+              Discover the finest selection of farm-fresh fruits, vegetables, grains, and dairy products directly from local farmers.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <span className="bg-green-600 text-white px-4 py-2 rounded-full text-sm font-medium">100% Fresh</span>
+              <span className="bg-green-600 text-white px-4 py-2 rounded-full text-sm font-medium">Farm Direct</span>
+              <span className="bg-green-600 text-white px-4 py-2 rounded-full text-sm font-medium">Best Prices</span>
             </div>
           </div>
         </div>
@@ -270,14 +292,16 @@ export default function ProductMarketplace() {
                 onClick={() => setSelectedProduct(product)}
               >
                 {/* Product Image */}
-                <div
-                  className="relative overflow-hidden h-40"
-                  style={{
-                    backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.35), rgba(0,0,0,0.05)), url(${getCardImage(product)})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                  }}
-                >
+                <div className="relative overflow-hidden h-48 bg-gray-100">
+                  <img
+                    src={getCardImage(product)}
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      e.target.src = `https://source.unsplash.com/400x300/?${encodeURIComponent(product.name + ' ' + product.category)}`;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                   {!product.isAvailable || product.quantity === 0 ? (
                     <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                       <span className="text-white font-bold text-sm">Out of Stock</span>
@@ -379,9 +403,16 @@ export default function ProductMarketplace() {
             <div className="p-6">
               <div className="grid md:grid-cols-2 gap-6">
                 {/* Image */}
-                <div className="bg-gray-100 rounded-lg h-64 flex items-center justify-center">
-                {getCardImage(selectedProduct) ? (
-                    <img src={getCardImage(selectedProduct)} alt={selectedProduct.name} className="max-h-full max-w-full object-contain rounded-lg shadow" />
+                <div className="bg-gray-100 rounded-lg overflow-hidden h-96 flex items-center justify-center">
+                  {getCardImage(selectedProduct) ? (
+                    <img 
+                      src={getCardImage(selectedProduct)} 
+                      alt={selectedProduct.name} 
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.target.src = `https://source.unsplash.com/600x600/?${encodeURIComponent(selectedProduct.name + ' ' + selectedProduct.category)}`;
+                      }}
+                    />
                   ) : (
                     <FaLeaf className="text-6xl text-gray-300" />
                   )}

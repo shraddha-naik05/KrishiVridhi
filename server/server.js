@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
@@ -9,6 +10,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Serve static files from client public folder (for assets)
+app.use(express.static(path.join(__dirname, '..', 'client', 'public')));
 
 // MongoDB Connection
 mongoose.connect(process.env.MONGODB_URI, {

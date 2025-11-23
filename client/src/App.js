@@ -10,6 +10,7 @@ import ProductMarketplace from './pages/ProductMarketplace';
 import EducationalPortal from './pages/EducationalPortal';
 import DonationHub from './pages/DonationHub';
 import AdminPanel from './pages/AdminPanel';
+import Cart from './pages/Cart';
 import PrivateRoute from './components/PrivateRoute'; // added
 
 function App() {
@@ -36,6 +37,15 @@ function App() {
           element={
             <PrivateRoute role="consumer">
               <ConsumerDashboard />
+            </PrivateRoute>
+          }
+        />
+
+        <Route
+          path="/cart"
+          element={
+            <PrivateRoute role="consumer">
+              <Cart />
             </PrivateRoute>
           }
         />

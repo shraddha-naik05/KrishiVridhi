@@ -46,7 +46,7 @@ function Navbar() {
               {user.role === 'farmer' && <Link to="/farmer-dashboard" className="hover:text-green-200 transition">Dashboard</Link>}
               {user.role === 'consumer' && (
                 <>
-                  <Link to="/consumer-dashboard" className="hover:text-green-200 transition flex items-center gap-1">
+                  <Link to="/cart" className="hover:text-green-200 transition flex items-center gap-1">
                     <FaShoppingBag /> Cart
                   </Link>
                   <Link to="/consumer-dashboard" className="hover:text-green-200 transition">Dashboard</Link>

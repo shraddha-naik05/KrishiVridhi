@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/axios';
-import { FaShoppingBag, FaClock, FaCheck, FaChartLine, FaSearch, FaEye } from 'react-icons/fa';
+import { FaShoppingBag, FaClock, FaCheck, FaChartLine, FaSearch, FaEye, FaShoppingCart } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
+import { getProductImage } from '../utils/productImages';
 
 export default function ConsumerDashboard() {
   const [orders, setOrders] = useState([]);
@@ -8,6 +10,7 @@ export default function ConsumerDashboard() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const navigate = useNavigate();
   const token = localStorage.getItem('token');
 
   useEffect(() => {
@@ -55,6 +58,24 @@ export default function ConsumerDashboard() {
 
       <main className="container mx-auto max-w-7xl px-4 mt-8">
         {error && <div className="mb-6 text-red-600">{error}</div>}
+
+        {/* Quick Actions */}
+        <div className="mb-6 flex gap-4">
+          <button
+            onClick={() => navigate('/cart')}
+            className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg transition font-medium shadow-md"
+          >
+            <FaShoppingCart />
+            View Cart
+          </button>
+          <button
+            onClick={() => navigate('/marketplace')}
+            className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 px-6 py-3 rounded-lg transition font-medium"
+          >
+            <FaShoppingBag />
+            Browse Marketplace
+          </button>
+        </div>
 
         <section className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           {stats.map((s, i) => (
@@ -114,15 +135,35 @@ export default function ConsumerDashboard() {
                     <p className="text-sm text-gray-500 mb-1">Date: {new Date(order.createdAt).toLocaleDateString()}</p>
                     <p className="text-sm text-gray-500 mb-1">Farmer: {order.farmerId?.name || 'N/A'}</p>
                     {order.products && order.products.length > 0 && (
-                      <div className="mt-2">
-                        <p className="text-sm font-semibold text-gray-700">Products:</p>
-                        <ul className="text-sm text-gray-600 mt-1">
-                          {order.products.map((item, idx) => (
-                            <li key={idx}>
-                              {item.productId?.name || 'Product'} - Qty: {item.quantity} × ₹{item.price}
-                            </li>
-                          ))}
-                        </ul>
+                      <div className="mt-3">
+                        <p className="text-sm font-semibold text-gray-700 mb-2">Products:</p>
+                        <div className="space-y-2">
+                          {order.products.map((item, idx) => {
+                            const product = item.productId || {};
+                            return (
+                              <div key={idx} className="flex items-center gap-3 bg-gray-50 rounded-lg p-2">
+                                <div className="w-16 h-16 bg-gray-200 rounded overflow-hidden flex-shrink-0">
+                                  <img
+                                    src={getProductImage(product)}
+                                    alt={product.name || 'Product'}
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      e.target.src = `https://source.unsplash.com/100x100/?${encodeURIComponent(product.name || 'product')}`;
+                                    }}
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-gray-800 truncate">
+                                    {product.name || 'Product'}
+                                  </p>
+                                  <p className="text-xs text-gray-600">
+                                    Qty: {item.quantity} × ₹{item.price} = ₹{(item.quantity * item.price).toFixed(2)}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                     {order.deliveryAddress && (

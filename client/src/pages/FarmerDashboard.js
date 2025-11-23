@@ -9,7 +9,9 @@ import {
   FaTrash,
   FaShoppingCart,
   FaSeedling,
+  FaImage,
 } from 'react-icons/fa';
+import { getProductImage, getCategoryAssets } from '../utils/productImages';
 
 const emptyProduct = {
   name: '',
@@ -18,6 +20,7 @@ const emptyProduct = {
   quantity: '',
   unit: 'kg',
   description: '',
+  images: [],
 };
 
 export default function FarmerDashboard() {
@@ -31,13 +34,8 @@ export default function FarmerDashboard() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const getCardImage = (product) => {
-    if (product.images?.length) return product.images[0];
-    const query = encodeURIComponent(
-      `${product.name || ''} ${product.category || ''} farm produce`.trim()
-    );
-    return `https://source.unsplash.com/700x500/?${query || 'organic%20farm'}`;
-  };
+  // Use centralized product image helper
+  const getCardImage = (product) => getProductImage(product);
 
   useEffect(() => {
     fetchDashboardData();
@@ -259,6 +257,52 @@ export default function FarmerDashboard() {
                     placeholder="Describe freshness, growing method, certifications, etc."
                     className="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
                   />
+                  
+                  {/* Image Selection */}
+                  {formValues.category && ['fruits', 'vegetables', 'grains', 'dairy'].includes(formValues.category.toLowerCase()) && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                        <FaImage /> Select Product Image
+                      </label>
+                      <div className="grid grid-cols-4 md:grid-cols-6 gap-2 max-h-48 overflow-y-auto border rounded p-2 bg-white">
+                        {getCategoryAssets(formValues.category).map((imgPath, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setFormValues({ ...formValues, images: [imgPath] });
+                            }}
+                            className={`relative border-2 rounded overflow-hidden transition ${
+                              formValues.images?.[0] === imgPath
+                                ? 'border-green-600 ring-2 ring-green-300'
+                                : 'border-gray-200 hover:border-green-400'
+                            }`}
+                          >
+                            <img
+                              src={imgPath}
+                              alt={`Option ${idx + 1}`}
+                              className="w-full h-20 object-cover"
+                              onError={(e) => {
+                                e.target.style.display = 'none';
+                                e.target.parentElement.innerHTML = '<div class="w-full h-20 bg-gray-100 flex items-center justify-center text-xs text-gray-400">No Image</div>';
+                              }}
+                            />
+                            {formValues.images?.[0] === imgPath && (
+                              <div className="absolute top-1 right-1 bg-green-600 text-white rounded-full p-1">
+                                <FaImage size={10} />
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                      {formValues.images?.[0] && (
+                        <p className="text-xs text-gray-500 mt-1">
+                          Selected: {formValues.images[0].split('/').pop()}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  
                   <div className="flex gap-4 justify-end">
                     <button
                       type="button"
@@ -296,16 +340,17 @@ export default function FarmerDashboard() {
                       key={product._id}
                       className="border rounded-lg shadow-sm hover:shadow-lg transition bg-white overflow-hidden"
                     >
-                      <div
-                        className="h-44 w-full"
-                        style={{
-                          backgroundImage: `linear-gradient(180deg, rgba(6,78,59,0.1), rgba(0,0,0,0.35)), url('${getCardImage(
-                            product
-                          )}')`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                        }}
-                      />
+                      <div className="h-44 w-full bg-gray-100 relative overflow-hidden">
+                        <img
+                          src={getCardImage(product)}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.target.src = `https://source.unsplash.com/400x300/?${encodeURIComponent(product.name + ' ' + product.category)}`;
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+                      </div>
                       <div className="p-4 flex flex-col flex-1">
                         <div className="flex items-center gap-3 mb-3">
                           <div className="p-2 bg-green-100 rounded">

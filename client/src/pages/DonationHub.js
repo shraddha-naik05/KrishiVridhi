@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../utils/axios';
 import { FaHandsHelping, FaLeaf, FaMapMarkerAlt, FaBox, FaSearch, FaPlus, FaCheckCircle, FaTimes } from 'react-icons/fa';
+import { getDonationImage } from '../utils/donationImages';
 
 export default function DonationHub() {
   const [donations, setDonations] = useState([]);
@@ -20,13 +21,6 @@ export default function DonationHub() {
     description: '',
     pickupLocation: '',
   });
-
-  const getDonationImage = (donation) => {
-    const query = encodeURIComponent(
-      `${donation.productName || ''} donation food surplus`.trim()
-    );
-    return `https://source.unsplash.com/700x500/?${query || 'food%20donation'}`;
-  };
 
   useEffect(() => {
     fetchDonations();
@@ -100,10 +94,27 @@ export default function DonationHub() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-white pb-12">
       {/* Header */}
-      <header className="hero-green text-white py-8">
+      <header
+        className="text-white py-12 shadow-lg"
+        style={{
+          backgroundImage:
+            "linear-gradient(120deg, rgba(6,95,70,0.9), rgba(34,197,94,0.85)), url('https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=80')",
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
         <div className="container mx-auto max-w-7xl px-4">
-          <h1 className="text-3xl font-bold">Donation Hub</h1>
-          <p className="text-green-100">Reduce food wastage — donate surplus produce</p>
+          <div className="flex items-center gap-4 mb-4">
+            <div className="bg-white/20 backdrop-blur-sm p-4 rounded-xl">
+              <FaHandsHelping className="text-4xl" />
+            </div>
+            <div>
+              <h1 className="text-3xl md:text-4xl font-bold">Donation Hub</h1>
+              <p className="text-white/90 mt-2 max-w-2xl">
+                Reduce food wastage — donate surplus produce to help communities in need
+              </p>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -131,24 +142,53 @@ export default function DonationHub() {
 
         {/* Stats Grid */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white p-4 rounded shadow">
-            Total Donations: <b>{donations.length}</b>
+          <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500 uppercase tracking-wide">Total Donations</p>
+                <p className="text-3xl font-bold text-gray-800 mt-2">{donations.length}</p>
+              </div>
+              <div className="bg-green-100 p-3 rounded-full">
+                <FaBox className="text-green-600 text-2xl" />
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-4 rounded shadow">
-            Available: <b>{donations.filter(d => d.donationStatus === 'available').length}</b>
+          <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500 uppercase tracking-wide">Available</p>
+                <p className="text-3xl font-bold text-green-600 mt-2">
+                  {donations.filter(d => d.donationStatus === 'available').length}
+                </p>
+              </div>
+              <div className="bg-green-100 p-3 rounded-full">
+                <FaLeaf className="text-green-600 text-2xl" />
+              </div>
+            </div>
           </div>
-          <div className="bg-white p-4 rounded shadow">
-            Prevented Waste: <b>{donations.reduce((sum, d) => sum + (parseInt(d.quantity) || 0), 0)} {donations[0]?.unit || 'kg'}</b>
+          <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500 uppercase tracking-wide">Prevented Waste</p>
+                <p className="text-3xl font-bold text-gray-800 mt-2">
+                  {donations.reduce((sum, d) => sum + (parseInt(d.quantity) || 0), 0)}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">{donations[0]?.unit || 'kg'}</p>
+              </div>
+              <div className="bg-green-100 p-3 rounded-full">
+                <FaHandsHelping className="text-green-600 text-2xl" />
+              </div>
+            </div>
           </div>
         </section>
 
         {/* Search and Filter */}
-        <section className="bg-white p-6 rounded shadow mb-6">
+        <section className="bg-white p-6 rounded-lg shadow-md border border-gray-200 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="relative md:col-span-2">
-              <FaSearch className="absolute left-4 top-3 text-gray-400" />
+              <FaSearch className="absolute left-4 top-3.5 text-gray-400" />
               <input
-                className="w-full pl-10 py-2 border rounded"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
                 placeholder="Search product or location..."
                 value={searchTerm}
                 onChange={e=>setSearchTerm(e.target.value)}
@@ -156,11 +196,11 @@ export default function DonationHub() {
             </div>
             <div className="flex gap-2">
               <select
-                className="w-full border rounded px-3 py-2"
+                className="flex-1 border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none bg-white"
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
               >
-                <option value="all">All</option>
+                <option value="all">All Status</option>
                 <option value="available">Available</option>
                 <option value="assigned">Assigned</option>
                 <option value="collected">Collected</option>
@@ -169,7 +209,7 @@ export default function DonationHub() {
               {user.role === 'farmer' && (
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="px-4 py-2 bg-green-600 text-white rounded flex items-center gap-2 hover:bg-green-700 transition"
+                  className="px-5 py-3 bg-green-600 text-white rounded-lg flex items-center gap-2 hover:bg-green-700 transition font-medium shadow-md"
                 >
                   <FaPlus />
                   Create
@@ -177,7 +217,7 @@ export default function DonationHub() {
               )}
               <button
                 onClick={fetchDonations}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+                className="px-5 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium shadow-md"
               >
                 Refresh
               </button>
@@ -193,35 +233,47 @@ export default function DonationHub() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map(d => (
-              <div key={d._id} className="bg-white rounded-lg shadow overflow-hidden border border-green-100">
-                <div
-                  className="h-44 w-full"
-                  style={{
-                    backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.05)), url('${getDonationImage(
-                      d
-                    )}')`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                  }}
-                />
-                <div className="p-4">
-                  <h3 className="text-lg font-bold">{d.productName}</h3>
-                  <p className="text-sm text-gray-600">{d.description}</p>
-                  <div className="mt-3 text-sm text-gray-700">
-                    <div className="flex items-center gap-2"><FaBox /> <span>{d.quantity} {d.unit}</span></div>
-                    <div className="flex items-center gap-2 mt-1"><FaMapMarkerAlt /> <span>{d.pickupLocation}</span></div>
+              <div key={d._id} className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                <div className="h-56 w-full bg-gray-100 relative overflow-hidden">
+                  <img
+                    src={getDonationImage(d)}
+                    alt={d.productName}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                    onError={(e) => {
+                      e.target.src = `https://source.unsplash.com/600x400/?${encodeURIComponent(d.productName + ' donation')}`;
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
+                  {d.donationStatus === 'available' && (
+                    <div className="absolute top-3 right-3 bg-green-600 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg">
+                      Available
+                    </div>
+                  )}
+                </div>
+                <div className="p-5">
+                  <h3 className="text-xl font-bold text-gray-800 mb-2">{d.productName}</h3>
+                  <p className="text-sm text-gray-600 line-clamp-2 mb-4">{d.description}</p>
+                  <div className="mt-3 space-y-2 text-sm text-gray-700">
+                    <div className="flex items-center gap-2">
+                      <FaBox className="text-green-600" />
+                      <span className="font-medium">{d.quantity} {d.unit}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FaMapMarkerAlt className="text-green-600" />
+                      <span className="text-gray-600">{d.pickupLocation}</span>
+                    </div>
                   </div>
-                  <div className="mt-4">
+                  <div className="mt-5">
                     {d.donationStatus === 'available' && user.role === 'consumer' ? (
                       <button
                         onClick={() => handleClaimDonation(d._id)}
                         disabled={claiming[d._id]}
-                        className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white py-2 rounded transition"
+                        className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white py-3 rounded-lg transition font-medium shadow-md"
                       >
                         {claiming[d._id] ? 'Claiming...' : 'Claim Donation'}
                       </button>
                     ) : (
-                      <div className={`w-full py-2 rounded text-center text-sm font-semibold capitalize ${
+                      <div className={`w-full py-3 rounded-lg text-center text-sm font-semibold capitalize ${
                         d.donationStatus === 'available' ? 'bg-green-100 text-green-700' :
                         d.donationStatus === 'assigned' ? 'bg-yellow-100 text-yellow-700' :
                         d.donationStatus === 'distributed' ? 'bg-blue-100 text-blue-700' :
