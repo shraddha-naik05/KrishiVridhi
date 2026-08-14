@@ -31,6 +31,8 @@ export default function Login() {
       return;
     }
 
+    // (Login accepts existing emails; registration enforces Gmail-only)
+
     try {
       const response = await api.post('/auth/login', formData);
       localStorage.setItem('token', response.data.token);

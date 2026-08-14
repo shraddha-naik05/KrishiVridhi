@@ -42,8 +42,9 @@ function Register() {
       setError('Passwords do not match');
       return false;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      setError('Please enter a valid email');
+    // Only allow gmail.com addresses
+    if (!/^[^\s@]+@gmail\.com$/.test(formData.email.toLowerCase())) {
+      setError('Please use a Gmail address ending with @gmail.com');
       return false;
     }
     return true;

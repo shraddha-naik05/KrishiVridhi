@@ -178,6 +178,12 @@ export default function Cart() {
               {cart.items.map((item) => {
                 const product = item.productId || {};
                 const isUpdating = updating[item._id];
+                // Determine image source: prefer DB-provided local asset, else fallback to helper
+                const imgSrc = (product.images && product.images.length > 0 && product.images[0])
+                  ? (product.images[0].startsWith('/') ? product.images[0] : `/${product.images[0]}`)
+                  : getProductImage(product);
+                // Debug: log which image path is used for this product
+                console.log('Cart image debug:', product.name, imgSrc);
                 
                 return (
                   <div
@@ -188,7 +194,7 @@ export default function Cart() {
                       {/* Product Image */}
                       <div className="w-full sm:w-48 h-48 sm:h-auto bg-gray-100 flex-shrink-0 relative overflow-hidden">
                         <img
-                          src={getProductImage(product)}
+                          src={imgSrc}
                           alt={product.name || 'Product'}
                           className="w-full h-full object-cover"
                           onError={(e) => {
@@ -275,7 +281,43 @@ export default function Cart() {
               <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-6 sticky top-4">
                 <h2 className="text-xl font-bold text-gray-800 mb-4">Order Summary</h2>
                 
-                <div className="space-y-3 mb-4">
+                {/* Product List with Images and Titles */}
+                <div className="space-y-3 mb-4 max-h-64 overflow-y-auto">
+                  {cart.items.map((item) => {
+                    const product = item.productId || {};
+                    const imgSrc = (product.images && product.images.length > 0 && product.images[0])
+                      ? (product.images[0].startsWith('/') ? product.images[0] : `/${product.images[0]}`)
+                      : getProductImage(product);
+                    
+                    return (
+                      <div key={item._id} className="flex items-center gap-3 pb-3 border-b border-gray-100 last:border-0">
+                        <div className="w-16 h-16 flex-shrink-0 rounded-md overflow-hidden bg-gray-100">
+                          <img
+                            src={imgSrc}
+                            alt={product.name || 'Product'}
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.target.src = `https://source.unsplash.com/100x100/?${encodeURIComponent(product.name || 'product')}`;
+                            }}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm font-semibold text-gray-800 truncate">
+                            {product.name || 'Product'}
+                          </h4>
+                          <p className="text-xs text-gray-500">
+                            {item.quantity} × ₹{item.price?.toLocaleString() || 0}
+                          </p>
+                          <p className="text-xs font-medium text-green-600 mt-1">
+                            ₹{((item.price || 0) * (item.quantity || 0)).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                
+                <div className="space-y-3 mb-4 border-t border-gray-200 pt-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Items ({cart.items.length})</span>
                     <span className="text-gray-800">₹{cart.totalAmount?.toLocaleString() || 0}</span>

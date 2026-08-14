@@ -33,6 +33,17 @@ router.post('/', auth, authorize('consumer'), async (req, res) => {
       if (item.quantity > product.quantity) {
         return res.status(400).json({ message: `Insufficient stock for product ${product.name}` });
       }
+      // Attach snapshot fields to use in order document
+      try {
+        item._snapshotName = product.name || '';
+        const dbImg = (product.images && product.images.length > 0 && product.images[0])
+          ? (product.images[0].startsWith('/') ? product.images[0] : `/${product.images[0]}`)
+          : '';
+        item._snapshotImage = dbImg;
+      } catch (e) {
+        item._snapshotName = '';
+        item._snapshotImage = '';
+      }
       totalAmount += product.price * item.quantity;
     }
 
@@ -43,6 +54,8 @@ router.post('/', auth, authorize('consumer'), async (req, res) => {
         productId: item.productId,
         quantity: item.quantity,
         price: item.price,
+        name: (item._snapshotName || ''),
+        image: (item._snapshotImage || ''),
       })),
       totalAmount,
       deliveryAddress: deliveryAddress || 'Address not provided',
@@ -52,7 +65,7 @@ router.post('/', auth, authorize('consumer'), async (req, res) => {
 
     await order.save();
     const populatedOrder = await Order.findById(order._id)
-      .populate('products.productId')
+      .populate('products.productId', 'name images price unit')
       .populate('farmerId', 'name phone')
       .populate('consumerId', 'name phone');
     res.status(201).json(populatedOrder);
@@ -70,7 +83,7 @@ router.get('/consumer/:id', auth, async (req, res) => {
     
     const orders = await Order.find({ consumerId: req.params.id })
       .populate('farmerId', 'name phone address')
-      .populate('products.productId')
+      .populate('products.productId', 'name images price unit')
       .sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
@@ -98,7 +111,7 @@ router.get('/:id', auth, async (req, res) => {
     // Populate after authorization check
     await order.populate('farmerId', 'name phone address');
     await order.populate('consumerId', 'name phone');
-    await order.populate('products.productId');
+    await order.populate('products.productId', 'name images price unit');
 
     res.json(order);
   } catch (error) {

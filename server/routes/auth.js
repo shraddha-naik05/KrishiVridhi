@@ -18,6 +18,12 @@ router.post(
   [
     body('name').trim().notEmpty().withMessage('Name is required'),
     body('email').trim().isEmail().withMessage('Valid email is required'),
+    body('email').custom((value) => {
+      if (!value.toLowerCase().endsWith('@gmail.com')) {
+        throw new Error('Only Gmail addresses are allowed');
+      }
+      return true;
+    }),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('role')
       .isIn(['farmer', 'consumer', 'student', 'admin'])

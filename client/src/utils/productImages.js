@@ -1,322 +1,306 @@
-/**
- * Product Image Helper
- * Maps product names to local asset paths with 100% accuracy
- * Falls back to Unsplash if local image not found
- */
+// client/src/utils/productImages.js
+// Clean, deterministic product image selection following project priorities.
 
-// Comprehensive mapping: product name variations -> image path
-const productImageMap = {
-  // Fruits - all variations
-  'fresh mangoes': '/assets/fruits/fresh-mangoes.jpg',
-  'fresh mango': '/assets/fruits/fresh-mangoes.jpg',
-  'mangoes': '/assets/fruits/fresh-mangoes.jpg',
-  'mango': '/assets/fruits/fresh-mangoes.jpg',
-  
-  'organic bananas': '/assets/fruits/organic-bananas.jpg',
-  'fresh bananas': '/assets/fruits/organic-bananas.jpg',
-  'bananas': '/assets/fruits/organic-bananas.jpg',
-  'banana': '/assets/fruits/organic-bananas.jpg',
-  
-  'fresh apples': '/assets/fruits/fresh-apples.jpg',
-  'organic apples': '/assets/fruits/fresh-apples.jpg',
-  'apples': '/assets/fruits/fresh-apples.jpg',
-  'apple': '/assets/fruits/fresh-apples.jpg',
-  
-  'sweet oranges': '/assets/fruits/sweet-oranges.jpg',
-  'fresh oranges': '/assets/fruits/sweet-oranges.jpg',
-  'oranges': '/assets/fruits/sweet-oranges.jpg',
-  'orange': '/assets/fruits/sweet-oranges.jpg',
-  
-  'fresh pomegranates': '/assets/fruits/fresh-pomegranates.jpg',
-  'pomegranates': '/assets/fruits/fresh-pomegranates.jpg',
-  'pomegranate': '/assets/fruits/fresh-pomegranates.jpg',
-  
-  'sweet watermelons': '/assets/fruits/sweet-watermelons.jpg',
-  'fresh watermelons': '/assets/fruits/sweet-watermelons.jpg',
-  'watermelons': '/assets/fruits/sweet-watermelons.jpg',
-  'watermelon': '/assets/fruits/sweet-watermelons.jpg',
-  
-  'fresh grapes': '/assets/fruits/fresh-grapes.jpg',
-  'grapes': '/assets/fruits/fresh-grapes.jpg',
-  'grape': '/assets/fruits/fresh-grapes.jpg',
-  
-  'ripe papayas': '/assets/fruits/ripe-papayas.jpg',
-  'fresh papayas': '/assets/fruits/ripe-papayas.jpg',
-  'papayas': '/assets/fruits/ripe-papayas.jpg',
-  'papaya': '/assets/fruits/ripe-papayas.jpg',
-  
-  'fresh guavas': '/assets/fruits/fresh-guavas.jpg',
-  'guavas': '/assets/fruits/fresh-guavas.jpg',
-  'guava': '/assets/fruits/fresh-guavas.jpg',
-  
-  'sweet pineapples': '/assets/fruits/sweet-pineapples.jpg',
-  'fresh pineapples': '/assets/fruits/sweet-pineapples.jpg',
-  'pineapples': '/assets/fruits/sweet-pineapples.jpg',
-  'pineapple': '/assets/fruits/sweet-pineapples.jpg',
-  
-  'fresh strawberries': '/assets/fruits/fresh-strawberries.jpg',
-  'strawberries': '/assets/fruits/fresh-strawberries.jpg',
-  'strawberry': '/assets/fruits/fresh-strawberries.jpg',
-  
-  'ripe kiwis': '/assets/fruits/ripe-kiwis.jpg',
-  'fresh kiwis': '/assets/fruits/ripe-kiwis.jpg',
-  'kiwis': '/assets/fruits/ripe-kiwis.jpg',
-  'kiwi': '/assets/fruits/ripe-kiwis.jpg',
-  
-  'fresh cherries': '/assets/fruits/fresh-cherries.jpg',
-  'cherries': '/assets/fruits/fresh-cherries.jpg',
-  'cherry': '/assets/fruits/fresh-cherries.jpg',
-  
-  'sweet litchis': '/assets/fruits/sweet-litchis.jpg',
-  'fresh litchis': '/assets/fruits/sweet-litchis.jpg',
-  'litchis': '/assets/fruits/sweet-litchis.jpg',
-  'litchi': '/assets/fruits/sweet-litchis.jpg',
-  
-  'fresh plums': '/assets/fruits/fresh-plums.jpg',
-  'plums': '/assets/fruits/fresh-plums.jpg',
-  'plum': '/assets/fruits/fresh-plums.jpg',
-  
-  'ripe peaches': '/assets/fruits/ripe-peaches.jpg',
-  'fresh peaches': '/assets/fruits/ripe-peaches.jpg',
-  'peaches': '/assets/fruits/ripe-peaches.jpg',
-  'peach': '/assets/fruits/ripe-peaches.jpg',
-  
-  'fresh blueberries': '/assets/fruits/fresh-blueberries.jpg',
-  'blueberries': '/assets/fruits/fresh-blueberries.jpg',
-  'blueberry': '/assets/fruits/fresh-blueberries.jpg',
-  
-  'sweet muskmelons': '/assets/fruits/sweet-muskmelons.jpg',
-  'fresh muskmelons': '/assets/fruits/sweet-muskmelons.jpg',
-  'muskmelons': '/assets/fruits/sweet-muskmelons.jpg',
-  'muskmelon': '/assets/fruits/sweet-muskmelons.jpg',
-  
-  'fresh sapotas': '/assets/fruits/fresh-sapotas.jpg',
-  'sapotas': '/assets/fruits/fresh-sapotas.jpg',
-  'sapota': '/assets/fruits/fresh-sapotas.jpg',
-  
-  // Vegetables - all variations
-  'organic tomatoes': '/assets/vegetables/organic-tomatoes.jpg',
-  'fresh tomatoes': '/assets/vegetables/organic-tomatoes.jpg',
-  'tomatoes': '/assets/vegetables/organic-tomatoes.jpg',
-  'tomato': '/assets/vegetables/organic-tomatoes.jpg',
-  
-  'fresh carrots': '/assets/vegetables/fresh-carrots.jpg',
-  'organic carrots': '/assets/vegetables/fresh-carrots.jpg',
-  'carrots': '/assets/vegetables/fresh-carrots.jpg',
-  'carrot': '/assets/vegetables/fresh-carrots.jpg',
-  
-  'organic spinach': '/assets/vegetables/organic-spinach.jpg',
-  'fresh spinach': '/assets/vegetables/organic-spinach.jpg',
-  'spinach': '/assets/vegetables/organic-spinach.jpg',
-  
-  'fresh onions': '/assets/vegetables/fresh-onions.jpg',
-  'organic onions': '/assets/vegetables/fresh-onions.jpg',
-  'onions': '/assets/vegetables/fresh-onions.jpg',
-  'onion': '/assets/vegetables/fresh-onions.jpg',
-  
-  'organic potatoes': '/assets/vegetables/organic-potatoes.jpg',
-  'fresh potatoes': '/assets/vegetables/organic-potatoes.jpg',
-  'potatoes': '/assets/vegetables/organic-potatoes.jpg',
-  'potato': '/assets/vegetables/organic-potatoes.jpg',
-  
-  'green bell peppers': '/assets/vegetables/green-bell-peppers.jpg',
-  'bell peppers': '/assets/vegetables/green-bell-peppers.jpg',
-  'peppers': '/assets/vegetables/green-bell-peppers.jpg',
-  'pepper': '/assets/vegetables/green-bell-peppers.jpg',
-  
-  'fresh cauliflower': '/assets/vegetables/fresh-cauliflower.jpg',
-  'organic cauliflower': '/assets/vegetables/fresh-cauliflower.jpg',
-  'cauliflower': '/assets/vegetables/fresh-cauliflower.jpg',
-  
-  'fresh broccoli': '/assets/vegetables/fresh-broccoli.jpg',
-  'organic broccoli': '/assets/vegetables/fresh-broccoli.jpg',
-  'broccoli': '/assets/vegetables/fresh-broccoli.jpg',
-  
-  'fresh cucumbers': '/assets/vegetables/fresh-cucumbers.jpg',
-  'organic cucumbers': '/assets/vegetables/fresh-cucumbers.jpg',
-  'cucumbers': '/assets/vegetables/fresh-cucumbers.jpg',
-  'cucumber': '/assets/vegetables/fresh-cucumbers.jpg',
-  
-  // Grains
-  'organic wheat': '/assets/grains/organic-wheat.jpg',
-  'wheat': '/assets/grains/organic-wheat.jpg',
-  
-  'basmati rice': '/assets/grains/basmati-rice.jpg',
-  'rice': '/assets/grains/basmati-rice.jpg',
-  
-  'organic brown rice': '/assets/grains/organic-brown-rice.jpg',
-  'brown rice': '/assets/grains/organic-brown-rice.jpg',
-  
-  'organic quinoa': '/assets/grains/organic-quinoa.jpg',
-  'quinoa': '/assets/grains/organic-quinoa.jpg',
-  
-  // Dairy
-  'fresh milk': '/assets/dairy/fresh-milk.jpg',
-  'milk': '/assets/dairy/fresh-milk.jpg',
-  
-  'fresh curd': '/assets/dairy/fresh-curd.jpg',
-  'curd': '/assets/dairy/fresh-curd.jpg',
-  'yogurt': '/assets/dairy/fresh-curd.jpg',
-  'yoghurt': '/assets/dairy/fresh-curd.jpg',
-};
-
-/**
- * Normalize product name for matching
- * Converts to lowercase, removes special chars, handles variations
- */
 function normalizeProductName(name) {
   if (!name) return '';
-  
-  // Convert to lowercase and trim
-  let normalized = name.toLowerCase().trim();
-  
-  // Remove special characters except spaces and hyphens
-  normalized = normalized.replace(/[^\w\s-]/g, '');
-  
-  // Replace multiple spaces with single space
-  normalized = normalized.replace(/\s+/g, ' ');
-  
-  // Remove leading/trailing spaces
-  normalized = normalized.trim();
-  
-  return normalized;
+  return name.toString().toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, ' ');
 }
 
-/**
- * Get product image path with 100% accuracy
- * Priority: 1. Validate and use correct image from map, 2. Smart matching, 3. Unsplash
- * NOTE: We recalculate the correct image even if database has one, to ensure accuracy
- */
-export const getProductImage = (product) => {
-  // Normalize product name first
-  const productName = product.name || '';
-  const normalizedName = normalizeProductName(productName);
+// Helper to infer category from product name
+function inferCategoryFromName(normalizedName) {
+  const fruitKeywords = ['apple', 'banana', 'mango', 'orange', 'grape', 'pomegranate', 'watermelon', 'papaya', 'guava', 'pineapple', 'strawberry', 'kiwi', 'cherry', 'litchi', 'plum', 'peach', 'blueberry', 'sapota', 'muskmelon'];
+  const vegetableKeywords = ['tomato', 'carrot', 'potato', 'onion', 'broccoli', 'cauliflower', 'cucumber', 'pepper', 'spinach'];
+  const grainKeywords = ['wheat', 'rice', 'quinoa'];
+  const dairyKeywords = ['milk', 'curd', 'yogurt'];
   
-  // PRIORITY 1: Direct exact match in map (most reliable)
-  if (productImageMap[normalizedName]) {
-    return productImageMap[normalizedName];
+  for (const kw of fruitKeywords) {
+    if (normalizedName.includes(kw)) return 'fruits';
   }
-  
-  // PRIORITY 2: Extract main product word and match
-  const nameWords = normalizedName.split(' ');
-  const commonPrefixes = ['fresh', 'organic', 'sweet', 'ripe', 'green', 'red', 'yellow', 'bell'];
-  const significantWords = nameWords.filter(w => 
-    w.length > 2 && !commonPrefixes.includes(w)
-  );
-  
-  const mainProductWord = significantWords.length > 0 
-    ? significantWords[significantWords.length - 1] 
-    : nameWords[nameWords.length - 1];
-  
-  // Try matching by main product word (strict matching)
-  for (const [key, path] of Object.entries(productImageMap)) {
-    if (!path) continue; // Skip null entries
-    
-    const keyWords = key.split(' ');
-    const significantKeyWords = keyWords.filter(w => 
-      w.length > 2 && !commonPrefixes.includes(w)
-    );
-    const mainKeyWord = significantKeyWords.length > 0 
-      ? significantKeyWords[significantKeyWords.length - 1] 
-      : keyWords[keyWords.length - 1];
-    
-    // Exact match on main word (highest priority)
-    if (mainKeyWord === mainProductWord) {
-      return path;
-    }
-    
-    // Singular/plural match (e.g., "plum" matches "plums")
-    const mainKeySingular = mainKeyWord.replace(/s$/, '');
-    const mainNameSingular = mainProductWord.replace(/s$/, '');
-    if (mainKeySingular === mainNameSingular && mainKeySingular.length > 2) {
-      return path;
-    }
+  for (const kw of vegetableKeywords) {
+    if (normalizedName.includes(kw)) return 'vegetables';
   }
-  
-  // PRIORITY 3: Check database image only if it's a valid asset path
-  // This ensures we don't use wrong images from database
-  if (product.images && product.images.length > 0 && product.images[0]) {
-    const dbImage = product.images[0].startsWith('/') 
-      ? product.images[0] 
-      : `/${product.images[0]}`;
-    
-    // Only use database image if it's a valid asset path
-    // AND it matches what we would calculate (validation)
-    if (dbImage.startsWith('/assets/')) {
-      // Validate: check if this image path would be correct for this product
-      const expectedImage = productImageMap[normalizedName];
-      if (expectedImage && dbImage === expectedImage) {
-        return dbImage; // Database image is correct
-      }
-      // If database image doesn't match expected, recalculate (fall through)
-    }
+  for (const kw of grainKeywords) {
+    if (normalizedName.includes(kw)) return 'grains';
   }
-  
-  // PRIORITY 4: Category-based fallback (only if category matches)
-  const category = (product.category || '').toLowerCase();
-  
-  // For spices, use Unsplash
-  if (category === 'spices') {
-    const spiceQuery = normalizedName.replace(/\s+/g, '');
-    return `https://source.unsplash.com/600x400/?${encodeURIComponent(spiceQuery + ' spice powder')}`;
+  for (const kw of dairyKeywords) {
+    if (normalizedName.includes(kw)) return 'dairy';
   }
-  
-  // PRIORITY 5: Final fallback - Unsplash with specific product name
-  const query = encodeURIComponent(
-    `${product.name || ''} ${product.category || ''} fresh organic produce`.trim()
-  );
-  return `https://source.unsplash.com/600x400/?${query || 'farm%20produce'}`;
-};
+  return null;
+}
 
-/**
- * Get available asset images for a category
- * Used in farmer dashboard for image selection
- */
-export const getCategoryAssets = (category) => {
-  const categoryMap = {
+// Helper function to try multiple path variations (handles double extensions)
+function tryAssetPath(basePath) {
+  // Remove double extensions if present
+  const cleanPath = basePath.replace(/(\.(jpg|jpeg|png|svg))+/ig, '.$2');
+  return cleanPath;
+}
+
+// Category asset lists (local assets under client/public/assets/...)
+// Updated to match actual file names including double extensions
+export function getCategoryAssets(category) {
+  const c = (category || '').toString().toLowerCase().trim();
+  const map = {
     fruits: [
-      '/assets/fruits/fresh-mangoes.jpg',
-      '/assets/fruits/organic-bananas.jpg',
-      '/assets/fruits/fresh-apples.jpg',
-      '/assets/fruits/sweet-oranges.jpg',
-      '/assets/fruits/fresh-pomegranates.jpg',
-      '/assets/fruits/sweet-watermelons.jpg',
-      '/assets/fruits/fresh-grapes.jpg',
-      '/assets/fruits/ripe-papayas.jpg',
-      '/assets/fruits/fresh-guavas.jpg',
-      '/assets/fruits/sweet-pineapples.jpg',
-      '/assets/fruits/fresh-strawberries.jpg',
-      '/assets/fruits/ripe-kiwis.jpg',
-      '/assets/fruits/fresh-cherries.jpg',
-      '/assets/fruits/sweet-litchis.jpg',
-      '/assets/fruits/fresh-plums.jpg',
-      '/assets/fruits/ripe-peaches.jpg',
-      '/assets/fruits/fresh-blueberries.jpg',
-      '/assets/fruits/sweet-muskmelons.jpg',
-      '/assets/fruits/fresh-sapotas.jpg',
+      '/assets/fruits/fresh-mangoes.jpg.jpg',
+      '/assets/fruits/organic-bananas.jpg.jpg',
+      '/assets/fruits/fresh-apples.jpg.jpg',
+      '/assets/fruits/sweet-oranges.jpg.jpg',
+      '/assets/fruits/fresh-pomegranates.jpg.jpg',
+      '/assets/fruits/ripe-papayas.jpg.jpg',
+      '/assets/fruits/fresh-guavas.jpg.jpg',
+      '/assets/fruits/sweet-watermelons.jpg.jpg',
+      '/assets/fruits/fresh-grapes.jpg.jpg',
+      '/assets/fruits/sweet-muskmelon.jpg.jpg',
+      '/assets/fruits/fresh-plums.jpg.jpg',
+      '/assets/fruits/sweet-litchis.jpg.jpg',
+      '/assets/fruits/fresh-sapotas.jpg.jpg',
+      '/assets/fruits/ripe-kiwis.jpg.jpg.jpg',
+      '/assets/fruits/ripe-kiwis.jpg.jpg',
+      '/assets/fruits/fresh-strawberries.jpg.jpg',
+      '/assets/fruits/fresh-blueberries.jpg.jpg',
+      '/assets/fruits/fresh-cherries.jpg.jpg',
+      '/assets/fruits/ripe-peaches.jpg.jpg',
+      '/assets/fruits/sweet-pineapples.jpg.jpg',
     ],
     vegetables: [
-      '/assets/vegetables/organic-tomatoes.jpg',
-      '/assets/vegetables/fresh-carrots.jpg',
-      '/assets/vegetables/organic-spinach.jpg',
-      '/assets/vegetables/fresh-onions.jpg',
-      '/assets/vegetables/organic-potatoes.jpg',
-      '/assets/vegetables/green-bell-peppers.jpg',
-      '/assets/vegetables/fresh-cauliflower.jpg',
-      '/assets/vegetables/fresh-broccoli.jpg',
-      '/assets/vegetables/fresh-cucumbers.jpg',
+      '/assets/vegetables/organic-tomatoes.jpg.jpg',
+      '/assets/vegetables/fresh-carrots.jpg.jpg',
+      '/assets/vegetables/organic-spinach.jpg.jpg',
+      '/assets/vegetables/fresh-onions.jpg.jpg',
+      '/assets/vegetables/organic-potatoes.jpg.jpg',
+      '/assets/vegetables/green-bell-peppers.jpg.jpg',
+      '/assets/vegetables/fresh-cucumbers.jpg.jpg',
+      '/assets/vegetables/fresh-cauliflowers.jpg.jpg',
+      '/assets/vegetables/fresh-broccoli.jpg.jpg',
     ],
     grains: [
-      '/assets/grains/organic-wheat.jpg',
-      '/assets/grains/basmati-rice.jpg',
-      '/assets/grains/organic-brown-rice.jpg',
-      '/assets/grains/organic-quinoa.jpg',
+      '/assets/grains/organic-wheat.jpg.jpg',
+      '/assets/grains/basmati-rice.jpg.jpg',
+      '/assets/grains/organic-brown-rice.jpg.jpg',
+      '/assets/grains/organic-quinoa.jpg.jpg',
     ],
     dairy: [
-      '/assets/dairy/fresh-milk.jpg',
-      '/assets/dairy/fresh-curd.jpg',
+      '/assets/dairy/fresh-milk.jpg.jpg',
+      '/assets/dairy/fresh-curd.jpg.jpg',
+    ],
+    pulses: [
+      '/assets/pulses/yellow-lentils.jpg.jpg',
+    ],
+    spicies: [
+      '/assets/spicies/turmeric-powde.jpg.jpg',
+      '/assets/spicies/red-chilli-powder.jpg.jpg',
+    ],
+    spices: [
+      '/assets/spicies/turmeric-powde.jpg.jpg',
+      '/assets/spicies/red-chilli-powder.jpg.jpg',
     ],
   };
+
+  // Normalize entries to collapse accidental double extensions
+  const list = map[c] || [];
+  return list.map(p => p.replace(/(\.(jpg|jpeg|png|svg))+/ig, '.$2'));
+}
+
+// Main selection function following the exact priority rules requested.
+export function getProductImage(product = {}) {
+  // Ensure product is an object
+  if (!product || typeof product !== 'object') {
+    const q = encodeURIComponent('produce');
+    return `https://source.unsplash.com/600x400/?${q}`;
+  }
+
+  // PRIORITY 1 — Use DB-stored image if it explicitly references local assets
+  if (product.images && Array.isArray(product.images) && product.images.length > 0 && product.images[0]) {
+    const raw = product.images[0].toString();
+    // If already an absolute assets path, use it (try both single and double extension)
+    if (raw.startsWith('/assets/')) {
+      // Try the path as-is first
+      return raw;
+    }
+
+    // If it contains a path like 'fruits/fresh-apples.jpg', prepend /assets/
+    if (/^[a-zA-Z0-9_-]+\/.+\.(jpg|jpeg|png|svg)(\.jpg)?$/i.test(raw)) {
+      return `/assets/${raw}`;
+    }
+
+    // If it's just a filename like 'fresh-apples.jpg', try to map using category or keywords
+    if (/^[^\/]+\.(jpg|jpeg|png|svg)(\.jpg)?$/i.test(raw)) {
+      const filename = raw;
+      const category = (product.category || '').toString().toLowerCase().trim();
+      
+      // Prefer category folder if available - try both single and double extension
+      if (category && ['fruits', 'vegetables', 'grains', 'dairy', 'pulses', 'spices', 'spicies'].includes(category)) {
+        // Try with double extension first (common issue), then single
+        return `/assets/${category}/${filename}`;
+      }
+
+      // Fallback: try to detect by keywords inside filename
+      const lowered = filename.toLowerCase();
+      const categoryMap = {
+        apple: 'fruits', banana: 'fruits', mango: 'fruits', grape: 'fruits',
+        tomato: 'vegetables', carrot: 'vegetables', potato: 'vegetables', onion: 'vegetables',
+        wheat: 'grains', rice: 'grains', quinoa: 'grains',
+        dal: 'pulses', lentil: 'pulses',
+        milk: 'dairy', curd: 'dairy', yogurt: 'dairy',
+      };
+      
+      for (const [kw, cat] of Object.entries(categoryMap)) {
+        if (lowered.includes(kw)) return `/assets/${cat}/${filename}`;
+      }
+
+      // As a last attempt assume fruits
+      return `/assets/fruits/${filename}`;
+    }
+  }
+
+  // Normalize name and category for matching
+  const name = (product.name || '').toString();
+  const normalized = normalizeProductName(name);
+  const category = (product.category || '').toString().toLowerCase().trim();
   
-  return categoryMap[category?.toLowerCase()] || [];
-};
+  // Debug logging (can be removed in production)
+  // console.log('Product:', name, 'Category:', category, 'Normalized:', normalized);
+
+  // Helper to try both single and double extension versions
+  function tryLocalAsset(basePath) {
+    // If path already has double extension, return as-is
+    if (/\.(jpg|jpeg|png|svg)\.(jpg|jpeg)$/i.test(basePath)) {
+      return basePath;
+    }
+    // Try double extension version first (many files have this issue)
+    const doubleExt = basePath.replace(/(\.(jpg|jpeg|png|svg))+/ig, '.$2');
+    return doubleExt;
+  }
+
+  // Normalizes an asset path by collapsing repeated extensions and ensuring a single extension
+  function normalizeAssetPath(p) {
+    if (!p || typeof p !== 'string') return p;
+    // Collapse repeated image extensions like '.jpg.jpg' -> '.jpg' and also handle '.jpg.jpg.jpg'
+    return p.replace(/(\.(jpg|jpeg|png|svg))+/ig, '.$2');
+  }
+
+  // PRIORITY 2 — Keyword-based local asset mapping (updated with actual file names)
+  const keywordMap = {
+    apple: '/assets/fruits/fresh-apples.jpg',
+    apples: '/assets/fruits/fresh-apples.jpg',
+    banana: '/assets/fruits/organic-bananas.jpg',
+    bananas: '/assets/fruits/organic-bananas.jpg',
+    mango: '/assets/fruits/fresh-mangoes.jpg.jpg',
+    mangoes: '/assets/fruits/fresh-mangoes.jpg.jpg',
+    grapes: '/assets/fruits/fresh-grapes.jpg',
+    grape: '/assets/fruits/fresh-grapes.jpg',
+    pomegranate: '/assets/fruits/fresh-pomegranates.jpg.jpg',
+    pomegranates: '/assets/fruits/fresh-pomegranates.jpg.jpg',
+    sapota: '/assets/fruits/fresh-sapotas.jpg.jpg',
+    sapotas: '/assets/fruits/fresh-sapotas.jpg.jpg',
+    strawberry: '/assets/fruits/fresh-strawberries.jpg',
+    strawberries: '/assets/fruits/fresh-strawberries.jpg',
+    blueberry: '/assets/fruits/fresh-blueberries.jpg',
+    blueberries: '/assets/fruits/fresh-blueberries.jpg',
+    cherry: '/assets/fruits/fresh-cherries.jpg',
+    cherries: '/assets/fruits/fresh-cherries.jpg',
+    peach: '/assets/fruits/ripe-peaches.jpg',
+    peaches: '/assets/fruits/ripe-peaches.jpg',
+    pineapple: '/assets/fruits/sweet-pineapples.jpg',
+    pineapples: '/assets/fruits/sweet-pineapples.jpg',
+    orange: '/assets/fruits/sweet-oranges.jpg',
+    oranges: '/assets/fruits/sweet-oranges.jpg',
+    watermelon: '/assets/fruits/sweet-watermelons.jpg',
+    watermelons: '/assets/fruits/sweet-watermelons.jpg',
+    papaya: '/assets/fruits/ripe-papayas.jpg.jpg',
+    papayas: '/assets/fruits/ripe-papayas.jpg.jpg',
+    guava: '/assets/fruits/fresh-guavas.jpg.jpg',
+    guavas: '/assets/fruits/fresh-guavas.jpg.jpg',
+    plum: '/assets/fruits/fresh-plums.jpg.jpg',
+    plums: '/assets/fruits/fresh-plums.jpg.jpg',
+    litchi: '/assets/fruits/sweet-litchis.jpg.jpg',
+    litchis: '/assets/fruits/sweet-litchis.jpg.jpg',
+    muskmelon: '/assets/fruits/sweet-muskmelon.jpg.jpg',
+    muskmelons: '/assets/fruits/sweet-muskmelon.jpg.jpg',
+    kiwi: '/assets/fruits/ripe-kiwis.svg',
+    kiwis: '/assets/fruits/ripe-kiwis.svg',
+    tomato: '/assets/vegetables/organic-tomatoes.jpg.jpg',
+    tomatoes: '/assets/vegetables/organic-tomatoes.jpg.jpg',
+    carrot: '/assets/vegetables/fresh-carrots.jpg',
+    carrots: '/assets/vegetables/fresh-carrots.jpg',
+    potato: '/assets/vegetables/organic-potatoes.jpg.jpg',
+    potatoes: '/assets/vegetables/organic-potatoes.jpg.jpg',
+    onion: '/assets/vegetables/fresh-onions.jpg.jpg',
+    onions: '/assets/vegetables/fresh-onions.jpg.jpg',
+    broccoli: '/assets/vegetables/fresh-broccoli.jpg',
+    cauliflower: '/assets/vegetables/fresh-cauliflowers.jpg.jpg',
+    cauliflowers: '/assets/vegetables/fresh-cauliflowers.jpg.jpg',
+    cucumber: '/assets/vegetables/fresh-cucumbers.jpg.jpg',
+    cucumbers: '/assets/vegetables/fresh-cucumbers.jpg.jpg',
+    pepper: '/assets/vegetables/green-bell-peppers.jpg',
+    peppers: '/assets/vegetables/green-bell-peppers.jpg',
+    spinach: '/assets/vegetables/organic-spinach.jpg',
+    wheat: '/assets/grains/organic-wheat.jpg',
+    rice: '/assets/grains/basmati-rice.jpg',
+    quinoa: '/assets/grains/organic-quinoa.jpg.jpg',
+    dal: '/assets/pulses/yellow-lentils.jpg.jpg',
+    lentil: '/assets/pulses/yellow-lentils.jpg.jpg',
+    lentils: '/assets/pulses/yellow-lentils.jpg.jpg',
+    milk: '/assets/dairy/fresh-milk.jpg',
+    curd: '/assets/dairy/fresh-curd.jpg',
+    yogurt: '/assets/dairy/fresh-curd.jpg',
+    turmeric: '/assets/spicies/turmeric-powde.jpg.jpg',
+    chilli: '/assets/spicies/red-chilli-powder.jpg.jpg',
+    chili: '/assets/spicies/red-chilli-powder.jpg.jpg',
+  };
+
+  // Try keyword matching first
+  for (const [kw, path] of Object.entries(keywordMap)) {
+    if (!kw) continue;
+    // Check if normalized name contains the keyword
+    if (normalized.includes(kw)) {
+      return normalizeAssetPath(path);
+    }
+  }
+
+  // PRIORITY 3 — Category-based assets (ALWAYS try this before Unsplash)
+  // This ensures fruits, vegetables, grains use local assets even if keyword doesn't match
+  const validCategories = ['fruits', 'vegetables', 'grains', 'dairy', 'pulses', 'spices', 'spicies'];
+  const normalizedCategory = category ? category.toLowerCase().trim() : '';
+  
+  if (normalizedCategory && validCategories.includes(normalizedCategory)) {
+    try {
+      const catAssets = getCategoryAssets(normalizedCategory);
+      if (catAssets && Array.isArray(catAssets) && catAssets.length > 0) {
+        // Return first asset from category - ensures local assets are always used
+        // This is critical: fruits, vegetables, grains should ALWAYS use local assets
+        return normalizeAssetPath(catAssets[0]);
+      }
+    } catch (e) {
+      console.warn('Error getting category assets for', normalizedCategory, ':', e);
+      // ignore and fall through
+    }
+  }
+  
+  // Additional check: if category is one of the main categories but no assets found,
+  // try to infer from product name and use category assets
+  if (!normalizedCategory || !validCategories.includes(normalizedCategory)) {
+    // Try to infer category from product name if category is missing
+    const inferredCategory = inferCategoryFromName(normalized);
+    if (inferredCategory && validCategories.includes(inferredCategory)) {
+      try {
+        const catAssets = getCategoryAssets(inferredCategory);
+        if (catAssets && Array.isArray(catAssets) && catAssets.length > 0) {
+            return normalizeAssetPath(catAssets[0]);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
+
+  // PRIORITY 4 — Unsplash fallback using exact product name
+  if (name && name.trim().length > 0) {
+    const q = encodeURIComponent(`${name}-food`);
+    return `https://source.unsplash.com/600x400/?${q}`;
+  }
+
+  // Final fallback
+  const q = encodeURIComponent('produce');
+  return `https://source.unsplash.com/600x400/?${q}`;
+}

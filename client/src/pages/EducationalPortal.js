@@ -259,54 +259,42 @@ export default function EducationalPortal() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map(item => (
               <article key={item._id} className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-                <div className="h-56 w-full bg-gray-100 relative overflow-hidden">
-                  <img
-                    src={getCardImage(item)}
-                    alt={item.title}
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    onError={(e) => {
-                      e.target.src = `https://source.unsplash.com/800x600/?${encodeURIComponent(item.title + ' agriculture')}`;
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent" />
-                  <div className="absolute top-3 left-3 bg-green-600/95 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-full capitalize shadow-lg">
-                    {item.category || 'tutorial'}
-                  </div>
-                  <div className="absolute bottom-3 right-3">
-                    {item.category === 'video' && <FaVideo className="text-white text-xl drop-shadow-lg" />}
-                    {item.category === 'article' && <FaFileAlt className="text-white text-xl drop-shadow-lg" />}
-                    {item.category === 'tutorial' && <FaBook className="text-white text-xl drop-shadow-lg" />}
-                  </div>
-                </div>
                 <div className="p-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs bg-green-600 text-white px-3 py-1.5 rounded-full font-bold capitalize shadow">{item.category || 'tutorial'}</span>
+                      <div className="text-gray-500">
+                        {item.category === 'video' && <FaVideo className="inline text-lg" />}
+                        {item.category === 'article' && <FaFileAlt className="inline text-lg" />}
+                        {item.category === 'tutorial' && <FaBook className="inline text-lg" />}
+                      </div>
+                    </div>
+                    <span className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-full font-medium">{item.difficulty || 'Beginner'}</span>
+                  </div>
+
                   <h3 className="font-bold text-lg mb-2 text-gray-800 line-clamp-2">{item.title}</h3>
                   <p className="text-sm text-gray-600 line-clamp-3 mb-4">{item.content}</p>
-                  <div className="mt-4 flex items-center justify-between">
-                    <span className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-full font-medium">
-                      {item.difficulty || 'Beginner'}
-                    </span>
-                    <div className="flex gap-2">
-                      {item.externalUrl && (
-                        <a
-                          href={item.externalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg transition font-medium"
-                        >
-                          Open Resource
-                        </a>
-                      )}
-                      {(item.videoUrl || !item.externalUrl) && (
-                        <button
-                          type="button"
-                          onClick={() => handleViewContent(item._id)}
-                          className="text-xs bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg flex items-center gap-1.5 transition font-medium"
-                        >
-                          <FaEye size={12} />
-                          View ({item.views || 0})
-                        </button>
-                      )}
-                    </div>
+                  <div className="mt-4 flex items-center justify-end gap-2">
+                    {item.externalUrl && (
+                      <a
+                        href={item.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg transition font-medium"
+                      >
+                        Open Resource
+                      </a>
+                    )}
+                    {(item.videoUrl || !item.externalUrl) && (
+                      <button
+                        type="button"
+                        onClick={() => handleViewContent(item._id)}
+                        className="text-xs bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg flex items-center gap-1.5 transition font-medium"
+                      >
+                        <FaEye size={12} />
+                        View ({item.views || 0})
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

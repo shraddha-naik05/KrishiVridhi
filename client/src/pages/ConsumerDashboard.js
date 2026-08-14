@@ -139,22 +139,44 @@ export default function ConsumerDashboard() {
                         <p className="text-sm font-semibold text-gray-700 mb-2">Products:</p>
                         <div className="space-y-2">
                           {order.products.map((item, idx) => {
-                            const product = item.productId || {};
+                            // Use populated product if available, otherwise use snapshot fields stored on the order
+                            let productName = 'Product';
+                            let productImage = null;
+                            
+                            if (item.productId && typeof item.productId === 'object') {
+                              // Product is populated
+                              productName = item.productId.name || 'Product';
+                              productImage = item.productId.images && item.productId.images.length > 0 
+                                ? item.productId.images[0] 
+                                : null;
+                            } else {
+                              // Use stored snapshot data
+                              productName = item.name || 'Product';
+                              productImage = item.image || null;
+                            }
+                            
+                            // Build product object for getProductImage
+                            const product = {
+                              name: productName,
+                              category: item.productId?.category || '',
+                              images: productImage ? [productImage] : []
+                            };
+
                             return (
                               <div key={idx} className="flex items-center gap-3 bg-gray-50 rounded-lg p-2">
                                 <div className="w-16 h-16 bg-gray-200 rounded overflow-hidden flex-shrink-0">
                                   <img
                                     src={getProductImage(product)}
-                                    alt={product.name || 'Product'}
+                                    alt={productName}
                                     className="w-full h-full object-cover"
                                     onError={(e) => {
-                                      e.target.src = `https://source.unsplash.com/100x100/?${encodeURIComponent(product.name || 'product')}`;
+                                      e.target.src = `https://source.unsplash.com/100x100/?${encodeURIComponent(productName || 'product')}`;
                                     }}
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium text-gray-800 truncate">
-                                    {product.name || 'Product'}
+                                    {productName}
                                   </p>
                                   <p className="text-xs text-gray-600">
                                     Qty: {item.quantity} × ₹{item.price} = ₹{(item.quantity * item.price).toFixed(2)}

@@ -11,7 +11,7 @@ export default function ProductMarketplace() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterCategory, setFilterCategory] = useState('fruits'); // Default to fruits
+  const [filterCategory, setFilterCategory] = useState('all'); // Default to show all categories
   const [sortBy, setSortBy] = useState('newest');
   const [addingToCart, setAddingToCart] = useState({});
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -31,6 +31,8 @@ export default function ProductMarketplace() {
     try {
       setLoading(true);
       const response = await api.get('/products');
+      // Debug: log fetched count to browser console
+      console.log('Fetched products count:', Array.isArray(response.data) ? response.data.length : 0);
       setProducts(response.data);
       setError('');
     } catch (error) {
@@ -60,10 +62,13 @@ export default function ProductMarketplace() {
       setError('');
       setSuccess('');
 
-      await api.post('/cart/add', {
+      console.log('Adding to cart:', product._id, qty);
+      const resp = await api.post('/cart/add', {
         productId: product._id,
         quantity: qty,
       });
+
+      console.log('Add to cart response:', resp?.data);
 
       setSuccess(`${product.name} added to cart!`);
       setTimeout(() => setSuccess(''), 3000);
@@ -90,6 +95,22 @@ export default function ProductMarketplace() {
       const matchesCategory = filterCategory === 'all' || product.category === filterCategory;
       return matchesSearch && matchesCategory;
     });
+
+    // Exclude specific product cards per request (remove from marketplace view)
+    const shouldExclude = (product) => {
+      if (!product || !product.name) return false;
+      const n = product.name.toString().toLowerCase();
+      // Remove: fresh cauliflower, coriander powder, sweet muskmelon, fresh curd
+      if (n.includes('cauliflower')) return true;
+      if (n.includes('muskmelon')) return true;
+      if (n.includes('curd')) return true;
+      if (n.includes('coriander powder')) return true;
+      // handle possible misspelling or split terms
+      if (n.includes('coriander') && n.includes('powder')) return true;
+      return false;
+    };
+
+    filtered = filtered.filter(p => !shouldExclude(p));
 
     // Apply sorting
     switch (sortBy) {
@@ -294,11 +315,24 @@ export default function ProductMarketplace() {
                 {/* Product Image */}
                 <div className="relative overflow-hidden h-48 bg-gray-100">
                   <img
-                    src={getCardImage(product)}
+                    src={getCardImage(product) || `https://source.unsplash.com/400x300/?${encodeURIComponent((product.name || 'produce') + ' ' + (product.category || ''))}`}
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     onError={(e) => {
-                      e.target.src = `https://source.unsplash.com/400x300/?${encodeURIComponent(product.name + ' ' + product.category)}`;
+                      const imgSrc = e.target.src;
+                      // If local asset failed, try removing double extension
+                      if (imgSrc.includes('/assets/')) {
+                        const fixedPath = imgSrc.replace(/\.(jpg|jpeg|png|svg)\.(jpg|jpeg)$/i, '.$1');
+                        if (fixedPath !== imgSrc) {
+                          e.target.src = fixedPath;
+                          return;
+                        }
+                      }
+                      // Final fallback to Unsplash
+                      const name = (product.name || 'produce').toLowerCase();
+                      const category = (product.category || '').toLowerCase();
+                      const query = encodeURIComponent(name + ' ' + category);
+                      e.target.src = `https://source.unsplash.com/400/300/?${query}`;
                     }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />

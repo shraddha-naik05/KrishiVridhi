@@ -12,9 +12,14 @@ const orderSchema = new mongoose.Schema({
     required: true,
   },
   products: [{
-    productId: mongoose.Schema.Types.ObjectId,
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Product',
+    },
     quantity: Number,
     price: Number,
+    name: String,
+    image: String,
   }],
   totalAmount: Number,
   deliveryAddress: String,

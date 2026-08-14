@@ -17,7 +17,6 @@ body {
   background-position: center;
   min-height: 100vh;
 }
-
 .hero-green {
   background-image:
     linear-gradient(120deg, rgba(34, 197, 94, 0.9), rgba(16, 185, 129, 0.85)),
@@ -25,7 +24,6 @@ body {
   background-size: cover;
   background-position: center;
 }
-
 .hero-gold {
   background-image:
     linear-gradient(120deg, rgba(251, 191, 36, 0.9), rgba(245, 158, 11, 0.85)),
@@ -33,7 +31,6 @@ body {
   background-size: cover;
   background-position: center;
 }
-
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
